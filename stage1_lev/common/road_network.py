@@ -158,8 +158,8 @@ class TrafficNetwork(RoadSimulation):
             name: {"release_blocked_until": value} for name, value in closures.items()
         }
         self.free_flow_times = {}
-        passages = {passage.segment: passage.travel_time for junction in config.intersections
-                    for passage in junction.approaches.values()}
+        passages = {segment: junction.travel_time for junction in config.intersections
+                    for segment in junction.approaches.values()}
         for route in config.routes:
             self.free_flow_times[route.name] = sum(
                 self.segments[name].travel_time + passages[name] for name in route.segments

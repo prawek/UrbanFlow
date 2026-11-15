@@ -197,7 +197,18 @@ class RoadSegment:
 
 
 class ControlledIntersection:
-    """Общий допуск: сигнал, место следующего участка и свободный перекрёсток."""
+    """Общие правила допуска автомобиля на регулируемый перекрёсток.
+
+    Базовый класс хранит светофор, время снятия запрета и Resource на один
+    автомобиль. reserve() ждёт зелёный, место на принимающем участке и захват
+    перекрёстка; после ожидания заново проверяет сигнал и остаток фазы.
+    При потере разрешения отменяет заявки и возвращает полученное место.
+    Пока машина ждёт место, перекрёсток остаётся свободным.
+
+    Привязку входящих дорог, очереди и передачу машины дальше задают наследники:
+    Intersection — для выбора поворотов в задании 7, NetworkIntersection —
+    для заранее выбранных маршрутов и нескольких подходов в задании 8.
+    """
 
     def __init__(self, env, controller, release_blocked_until):
         validate_number("Время открытия перекрёстка", release_blocked_until, allow_zero=True)
@@ -365,19 +376,30 @@ class Intersection(ControlledIntersection):
 
 
 class NetworkIntersection(ControlledIntersection):
-    """Несколько входных подходов; повороты одного подхода делят FIFO-очередь."""
+    """Перекрёсток сети с отдельным входящим RoadSegment для каждого подхода.
+
+    ControlledIntersection отвечает за допуск и резервирование. Этот класс
+    связывает JunctionConfig.approaches с дорогами и запускает местный светофор
+    и процесс обслуживания каждого подхода. На подходе одна inbound FIFO-очередь:
+    все повороты стоят вместе, свободный поворот не обгоняет заблокированную голову.
+
+    Следующий участок берётся из маршрута автомобиля (car.next_segment).
+    Случайного выбора на перекрёстке нет. После допуска машина проезжает общее
+    для всех подходов расстояние JunctionConfig.length со скоростью config.speed.
+    Только после полного проезда освобождается исходный участок; машина
+    передаётся на зарезервированный следующий либо завершает путь через finish.
+    """
 
     def __init__(self, env, result, config, segments, *, finish, release_blocked_until=0):
         config.validate()
         super().__init__(env, SignalController(env, result, config), release_blocked_until)
         self.config = config
         self.finish = finish
-        self.approaches = {name: segments[passage.segment]
-                           for name, passage in config.approaches.items()}
+        self.approaches = {name: segments[segment] for name, segment in config.approaches.items()}
 
     def serve_cars(self, approach):
         road = self.approaches[approach]
-        duration = self.config.approaches[approach].travel_time
+        duration = self.config.travel_time
         queue = road.queues["inbound"]
         while True:
             while not queue.items:

@@ -89,9 +89,15 @@ class CorridorParticipant(RoadParticipant):
 
 @dataclass
 class NetworkVehicle(RoadParticipant):
+    """Автомобиль с выбранным при создании маршрутом и учётом внешнего ожидания."""
+
+    # Имя создавшего машину SourceConfig (S1–S4), сохраняется после выхода
+    # и используется для расчёта полного времени по каждому входящему потоку.
     source: str = ""
     route: Route | None = None
     admitted_at: float | None = None
+    # Имя фактического выхода из сети из RouteConfig.exit: east_I3, west_I1
+    # или north_I2. До завершения поездки пусто; время выхода хранится в arrived_at.
     exit: str = ""
     free_flow_time: float = 0.0
     reserved_segment: object | None = field(default=None, repr=False, compare=False,

@@ -40,9 +40,9 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(len({car.id for car in result.participants}), len(result.participants))
         self.assertEqual([event.time for event in result.events], sorted(event.time for event in result.events))
         links = {link.name: link for link in config.segments}
-        passages = {passage.segment: (junction, approach, passage)
+        passages = {segment: (junction, approach)
                     for junction in config.intersections
-                    for approach, passage in junction.approaches.items()}
+                    for approach, segment in junction.approaches.items()}
         routes = {route.name: route for route in config.routes}
         for car in result.participants:
             visits = itinerary(result, car)
@@ -55,13 +55,13 @@ class NetworkTests(unittest.TestCase):
             self.assertAlmostEqual(car.delay, car.queue_wait + car.external_wait)
             self.assertGreaterEqual(car.external_wait, 0)
             for index, visit in enumerate(visits):
-                junction, approach, passage = passages[visit.segment]
+                junction, approach = passages[visit.segment]
                 link = links[visit.segment]
                 self.assertEqual((visit.intersection, visit.approach), (junction.name, approach))
                 self.assertAlmostEqual(visit.queue_entered_at - visit.entered_at,
                                        link.approach_length / link.speed)
                 self.assertAlmostEqual(visit.crossing_finished_at - visit.crossing_started_at,
-                                       passage.length / passage.speed)
+                                       junction.length / junction.speed)
                 self.assertGreaterEqual(visit.crossing_started_at, visit.queue_entered_at)
                 self.assertEqual(visit.exited_at, visit.crossing_finished_at)
                 cycle = sum(duration for _, duration in junction.phases)
@@ -71,7 +71,7 @@ class NetworkTests(unittest.TestCase):
                 for name, duration in junction.phases:
                     if name == approach:
                         self.assertGreaterEqual(moment + 1e-9, start)
-                        self.assertLessEqual(moment + passage.travel_time, start + duration + 1e-9)
+                        self.assertLessEqual(moment + junction.travel_time, start + duration + 1e-9)
                     start += duration
                 if index:
                     self.assertEqual(visit.reserved_at, visits[index - 1].crossing_started_at)
@@ -135,8 +135,8 @@ class NetworkTests(unittest.TestCase):
             (["I1", "I2", "I3"], [10, 22, 54], [10, 40, 60], 62, 38, "east_I3"),
             (["I1", "I2"], [10, 22], [10, 40], 44, 26, "north_I2"),
             (["I1", "I2", "I3"], [8, 32, 54], [20, 40, 60], 62, 36, "east_I3"),
-            (["I2", "I3"], [6, 38], [25, 38], 40, 21, "east_I3"),
-            (["I2", "I1"], [6, 38], [25, 38], 40, 21, "west_I1"),
+            (["I2", "I3"], [6, 39], [25, 39], 41, 22, "east_I3"),
+            (["I2", "I1"], [6, 39], [25, 70], 72, 22, "west_I1"),
             (["I3"], [7], [18], 20, 9, "east_I3"),
         )
         for result, values in zip(exercise08.demo(), expected):
@@ -168,13 +168,45 @@ class NetworkTests(unittest.TestCase):
                 self.assertEqual(car.delay, 0)
                 self.assert_safe_and_finished(result, config)
 
+    def test_junction_geometry_controls_every_approach_and_route_free_time(self):
+        for length, speed, duration, free_times in (
+            (50, 10, 5, [39, 27, 37, 23, 23, 9]),
+            (50, 20, 2.5, [36.5, 24.5, 34.5, 20.5, 20.5, 9]),
+        ):
+            config = replace(exercise08.CONFIG, intersections=tuple(
+                replace(junction, length=length, speed=speed) if junction.name == "I2"
+                else junction for junction in exercise08.CONFIG.intersections
+            ))
+            with self.subTest(length=length, speed=speed):
+                result = exercise08.run(config=config, car_arrivals=[
+                    RouteArrival(time=0, route=route) for route in Route
+                ])
+                visits = [visit for visit in result.visits if visit.intersection == "I2"]
+                self.assertEqual({visit.approach for visit in visits}, {"west", "north"})
+                self.assertTrue(all(visit.crossing_finished_at - visit.crossing_started_at == duration
+                                    for visit in visits))
+                expected = dict(zip(Route, free_times))
+                self.assertEqual({car.route: car.free_flow_time for car in result.participants}, expected)
+                self.assert_safe_and_finished(result, config)
+
+    def test_source_rate_parameters_preserve_separate_random_seeds(self):
+        config = exercise08.configuration(s1_rate=60, s2_rate=120, s3_rate=240, s4_rate=480)
+        self.assertEqual([source.rate for source in config.sources], [60, 120, 240, 480])
+        self.assertEqual([source.seed for source in config.sources], [0, 1, 2, 3])
+        self.assertEqual(config.route_seed, 4)
+        baseline = exercise08.run()
+        changed = exercise08.run(config=config)
+        self.assertEqual([car.appeared_at for car in baseline.participants if car.source == "S2"],
+                         [car.appeared_at for car in changed.participants if car.source == "S2"])
+
     def test_each_source_and_probability_endpoints(self):
         scenarios = (("S1", {"p1_left": 0}, Route.S1_STRAIGHT),
                      ("S1", {"p1_left": 1}, Route.S1_LEFT),
                      ("S2", {}, Route.S2_TO_I3), ("S3", {"p3_to_I3": 1}, Route.S3_TO_I3),
                      ("S3", {"p3_to_I3": 0}, Route.S3_TO_I1), ("S4", {}, Route.S4_TO_EXIT))
         for source, probabilities, route in scenarios:
-            rates = {name: 360 if name == source else 0 for name in ("S1", "S2", "S3", "S4")}
+            rates = {f"{name.lower()}_rate": 360 if name == source else 0
+                     for name in ("S1", "S2", "S3", "S4")}
             config = exercise08.configuration(**rates, **probabilities, horizon=120)
             with self.subTest(source=source, route=route):
                 result = exercise08.run(config=config)
@@ -185,7 +217,7 @@ class NetworkTests(unittest.TestCase):
                     self.assertEqual(result.summary()["segment_entries"]["I2_I3"], 0)
 
     def test_zero_sources_and_explicit_empty_schedule(self):
-        for config, arrivals in ((exercise08.configuration(S1=0, S2=0, S3=0, S4=0), None),
+        for config, arrivals in ((exercise08.configuration(s1_rate=0, s2_rate=0, s3_rate=0, s4_rate=0), None),
                                   (exercise08.CONFIG, [])):
             result = exercise08.run(config=config, car_arrivals=arrivals)
             self.assertEqual(result.participants, [])
@@ -355,8 +387,8 @@ class NetworkTests(unittest.TestCase):
             segments=tuple(replace(link, name=links[link.name], upstream=junctions.get(link.upstream))
                            for link in config.segments),
             intersections=tuple(replace(junction, name=junctions[junction.name], approaches={
-                name: replace(passage, segment=links[passage.segment])
-                for name, passage in junction.approaches.items()}) for junction in config.intersections),
+                name: links[segment]
+                for name, segment in junction.approaches.items()}) for junction in config.intersections),
             sources=tuple(replace(source, segment=links[source.segment]) for source in config.sources),
             routes=tuple(replace(route, segments=tuple(links[name] for name in route.segments))
                          for route in config.routes),
@@ -400,7 +432,7 @@ class NetworkTests(unittest.TestCase):
                 self.assertTrue((Path(temporary) / "exercise08" / label / "summary.json").exists())
 
     def test_invalid_parameters_configs_and_schedules(self):
-        for kwargs in ({"S1": -1}, {"S2": float("nan")}, {"S3": float("inf")}, {"horizon": 0},
+        for kwargs in ({"s1_rate": -1}, {"s2_rate": float("nan")}, {"s3_rate": float("inf")}, {"horizon": 0},
                        {"p1_left": -0.1}, {"p1_left": 1.1}, {"p3_to_I3": float("nan")},
                        {"p3_to_I3": 1.01}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
@@ -413,6 +445,15 @@ class NetworkTests(unittest.TestCase):
             replace(config, intersections=(replace(config.intersections[0], initial_elapsed=20), *config.intersections[1:])),
             replace(config, intersections=(replace(config.intersections[0], phases=(("west", 1), ("north", 10), ("east", 10))),
                                            *config.intersections[1:])),
+            *(replace(config, intersections=(replace(config.intersections[0], **geometry),
+                                              *config.intersections[1:])) for geometry in (
+                {"length": 0}, {"length": -1}, {"length": float("nan")},
+                {"speed": 0}, {"speed": -1}, {"speed": float("inf")},
+                {"length": 151, "speed": 15},
+            )),
+            replace(config, intersections=(replace(config.intersections[0], approaches={
+                "west": "unknown", "north": "S2_I1", "east": "I2_I1",
+            }), *config.intersections[1:])),
             replace(config, routes=(replace(config.routes[0], segments=("S1_I1", "I2_I3")), *config.routes[1:])),
             replace(config, routes=(replace(config.routes[0], exit="north_I2"), *config.routes[1:])),
         ):

@@ -6,55 +6,79 @@ from random import Random
 from ..common.data import Route, validate_number
 from ..common.flows import source
 from ..common.network_config import (
-    JunctionConfig, LinkConfig, NetworkConfig, PassageConfig, RouteArrival, RouteConfig, SourceConfig,
+    JunctionConfig, LinkConfig, NetworkConfig, RouteArrival, RouteConfig, SourceConfig,
 )
 from ..common.road_network import TrafficNetwork
 
 
-def configuration(*, S1=480, S2=120, S3=180, S4=120, p1_left=0.25, p3_to_I3=0.6, horizon=600):
-    """Все числа эксперимента; L12 и L23 не включают длины перекрёстков."""
+def configuration(*, s1_rate=480, s2_rate=120, s3_rate=180, s4_rate=120,
+                  p1_left=0.25, p3_to_I3=0.6, horizon=600):
+    """Создаёт параметры дорожной схемы и входящего спроса задания 8.
+
+    s1_rate–s4_rate — интенсивности источников S1–S4, авт./ч; ноль отключает
+    соответствующий источник. p1_left — вероятность северного выхода S1 на I2,
+    p3_to_I3 — вероятность восточного маршрута S3. horizon задаёт конец
+    поступления, с. Смещения seed источников и выбора маршрутов заданы ниже.
+
+    L12 и L23 не включают длины перекрёстков. На каждом перекрёстке все подходы
+    используют одну длину и скорость проезда, заданные в JunctionConfig.
+    """
     for name, probability in (("p1_left", p1_left), ("p3_to_I3", p3_to_I3)):
         validate_number(name, probability, allow_zero=True)
         if probability > 1:
             raise ValueError(f"{name} должна находиться в [0, 1]")
     return NetworkConfig(
         segments=(
-            LinkConfig("S1_I1", 150, 15, 6),
-            LinkConfig("S2_I1", 80, 10, 3),
-            LinkConfig("S3_I2", 60, 10, 3),
-            LinkConfig("S4_I3", 70, 10, 3),
-            LinkConfig("I1_I2", 120, 12, 5, upstream="I1"),
-            LinkConfig("I2_I3", 150, 15, 4, upstream="I2"),
-            LinkConfig("I2_I1", 120, 12, 3, upstream="I2"),
+            LinkConfig(name="S1_I1", approach_length=150, speed=15, capacity=6),
+            LinkConfig(name="S2_I1", approach_length=80, speed=10, capacity=3),
+            LinkConfig(name="S3_I2", approach_length=60, speed=10, capacity=3),
+            LinkConfig(name="S4_I3", approach_length=70, speed=10, capacity=3),
+            LinkConfig(name="I1_I2", approach_length=120, speed=12, capacity=5, upstream="I1"),
+            LinkConfig(name="I2_I3", approach_length=150, speed=15, capacity=4, upstream="I2"),
+            LinkConfig(name="I2_I1", approach_length=120, speed=12, capacity=3, upstream="I2"),
         ),
         intersections=(
             JunctionConfig(
-                "I1", {"west": PassageConfig("S1_I1", 30, 15),
-                       "north": PassageConfig("S2_I1", 20, 10),
-                       "east": PassageConfig("I2_I1", 30, 15)},
-                (("west", 20), ("north", 10), ("east", 10)), exits=("west_I1",),
+                name="I1",
+                approaches={"west": "S1_I1", "north": "S2_I1", "east": "I2_I1"},
+                length=30, speed=15,
+                phases=(("west", 20), ("north", 10), ("east", 10)),
+                exits=("west_I1",),
             ),
             JunctionConfig(
-                "I2", {"west": PassageConfig("I1_I2", 40, 10),
-                       "north": PassageConfig("S3_I2", 30, 10)},
-                (("west", 25), ("north", 15)), exits=("north_I2",),
+                name="I2",
+                approaches={"west": "I1_I2", "north": "S3_I2"},
+                length=40, speed=10,
+                phases=(("west", 25), ("north", 15)),
+                exits=("north_I2",),
             ),
             JunctionConfig(
-                "I3", {"west": PassageConfig("I2_I3", 30, 15),
-                       "north": PassageConfig("S4_I3", 20, 10)},
-                (("west", 18), ("north", 12)), exits=("east_I3",),
+                name="I3",
+                approaches={"west": "I2_I3", "north": "S4_I3"},
+                length=30, speed=15,
+                phases=(("west", 18), ("north", 12)),
+                exits=("east_I3",),
             ),
         ),
-        sources=(SourceConfig("S1", "S1_I1", S1, 0), SourceConfig("S2", "S2_I1", S2, 1),
-                 SourceConfig("S3", "S3_I2", S3, 2), SourceConfig("S4", "S4_I3", S4, 3)),
+        sources=(
+            SourceConfig(name="S1", segment="S1_I1", rate=s1_rate, seed=0),
+            SourceConfig(name="S2", segment="S2_I1", rate=s2_rate, seed=1),
+            SourceConfig(name="S3", segment="S3_I2", rate=s3_rate, seed=2),
+            SourceConfig(name="S4", segment="S4_I3", rate=s4_rate, seed=3),
+        ),
         routes=(
-            RouteConfig(Route.S1_STRAIGHT, "S1", ("S1_I1", "I1_I2", "I2_I3"),
-                        "east_I3", 1 - p1_left),
-            RouteConfig(Route.S1_LEFT, "S1", ("S1_I1", "I1_I2"), "north_I2", p1_left),
-            RouteConfig(Route.S2_TO_I3, "S2", ("S2_I1", "I1_I2", "I2_I3"), "east_I3", 1),
-            RouteConfig(Route.S3_TO_I3, "S3", ("S3_I2", "I2_I3"), "east_I3", p3_to_I3),
-            RouteConfig(Route.S3_TO_I1, "S3", ("S3_I2", "I2_I1"), "west_I1", 1 - p3_to_I3),
-            RouteConfig(Route.S4_TO_EXIT, "S4", ("S4_I3",), "east_I3", 1),
+            RouteConfig(name=Route.S1_STRAIGHT, source="S1", segments=("S1_I1", "I1_I2", "I2_I3"),
+                        exit="east_I3", probability=1 - p1_left),
+            RouteConfig(name=Route.S1_LEFT, source="S1", segments=("S1_I1", "I1_I2"),
+                        exit="north_I2", probability=p1_left),
+            RouteConfig(name=Route.S2_TO_I3, source="S2", segments=("S2_I1", "I1_I2", "I2_I3"),
+                        exit="east_I3", probability=1),
+            RouteConfig(name=Route.S3_TO_I3, source="S3", segments=("S3_I2", "I2_I3"),
+                        exit="east_I3", probability=p3_to_I3),
+            RouteConfig(name=Route.S3_TO_I1, source="S3", segments=("S3_I2", "I2_I1"),
+                        exit="west_I1", probability=1 - p3_to_I3),
+            RouteConfig(name=Route.S4_TO_EXIT, source="S4", segments=("S4_I3",),
+                        exit="east_I3", probability=1),
         ),
         horizon=horizon,
     )
@@ -100,7 +124,7 @@ def compare(seed=42, *, config=CONFIG):
 def demo():
     """По одному автомобилю каждого маршрута, каждый в собственной симуляции."""
     config = replace(CONFIG, horizon=1)
-    return tuple(run(config=config, car_arrivals=[RouteArrival(0, route)]) for route in Route)
+    return tuple(run(config=config, car_arrivals=[RouteArrival(time=0, route=route)]) for route in Route)
 
 
 def spillback_demo(seed=42):
