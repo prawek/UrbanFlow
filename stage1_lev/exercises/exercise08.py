@@ -1,14 +1,21 @@
 """Задание 8: четыре источника, три местных светофора и шесть маршрутов."""
 
 from dataclasses import replace
-from random import Random
+from enum import Enum
 
-from ..common.data import Route, validate_number
-from ..common.flows import source
+from ..common.data import validate_number
 from ..common.network_config import (
-    JunctionConfig, LinkConfig, NetworkConfig, RouteArrival, RouteConfig, SourceConfig,
+    ExitConfig, JunctionConfig, LinkConfig, NetworkConfig, RouteArrival, RouteConfig, SourceConfig,
 )
-from ..common.road_network import TrafficNetwork
+from ..common.road_network import simulate_traffic
+
+class Route(str, Enum):
+    S1_STRAIGHT = "S1_straight"
+    S1_LEFT = "S1_left"
+    S2_TO_I3 = "S2_to_I3"
+    S3_TO_I3 = "S3_to_I3"
+    S3_TO_I1 = "S3_to_I1"
+    S4_TO_EXIT = "S4_to_exit"
 
 
 def configuration(*, s1_rate=480, s2_rate=120, s3_rate=180, s4_rate=120,
@@ -27,60 +34,53 @@ def configuration(*, s1_rate=480, s2_rate=120, s3_rate=180, s4_rate=120,
         validate_number(name, probability, allow_zero=True)
         if probability > 1:
             raise ValueError(f"{name} должна находиться в [0, 1]")
+    s1 = SourceConfig(name="S1", rate=s1_rate, seed=0)
+    s2 = SourceConfig(name="S2", rate=s2_rate, seed=1)
+    s3 = SourceConfig(name="S3", rate=s3_rate, seed=2)
+    s4 = SourceConfig(name="S4", rate=s4_rate, seed=3)
+
+    i1 = JunctionConfig(name="I1", length=30, speed=15, phases=(("west", 20), ("north", 10), ("east", 10)))
+    i2 = JunctionConfig(name="I2", length=40, speed=10, phases=(("west", 25), ("north", 15)))
+    i3 = JunctionConfig(name="I3", length=30, speed=15, phases=(("west", 18), ("north", 12)))
+
+    s1_i1 = LinkConfig(name="S1_I1", approach_length=150, speed=15, capacity=6,
+                       upstream=s1, downstream=i1, downstream_side="west")
+    s2_i1 = LinkConfig(name="S2_I1", approach_length=80, speed=10, capacity=3,
+                       upstream=s2, downstream=i1, downstream_side="north")
+    s3_i2 = LinkConfig(name="S3_I2", approach_length=60, speed=10, capacity=3,
+                       upstream=s3, downstream=i2, downstream_side="north")
+    s4_i3 = LinkConfig(name="S4_I3", approach_length=70, speed=10, capacity=3,
+                       upstream=s4, downstream=i3, downstream_side="north")
+    i1_i2 = LinkConfig(name="I1_I2", approach_length=120, speed=12, capacity=5,
+                       upstream=i1, downstream=i2, downstream_side="west")
+    i2_i3 = LinkConfig(name="I2_I3", approach_length=150, speed=15, capacity=4,
+                       upstream=i2, downstream=i3, downstream_side="west")
+    i2_i1 = LinkConfig(name="I2_I1", approach_length=120, speed=12, capacity=3,
+                       upstream=i2, downstream=i1, downstream_side="east")
+
+    west = ExitConfig(name="west_I1", junction=i1)
+    north = ExitConfig(name="north_I2", junction=i2)
+    east = ExitConfig(name="east_I3", junction=i3)
     return NetworkConfig(
-        segments=(
-            LinkConfig(name="S1_I1", approach_length=150, speed=15, capacity=6),
-            LinkConfig(name="S2_I1", approach_length=80, speed=10, capacity=3),
-            LinkConfig(name="S3_I2", approach_length=60, speed=10, capacity=3),
-            LinkConfig(name="S4_I3", approach_length=70, speed=10, capacity=3),
-            LinkConfig(name="I1_I2", approach_length=120, speed=12, capacity=5, upstream="I1"),
-            LinkConfig(name="I2_I3", approach_length=150, speed=15, capacity=4, upstream="I2"),
-            LinkConfig(name="I2_I1", approach_length=120, speed=12, capacity=3, upstream="I2"),
-        ),
-        intersections=(
-            JunctionConfig(
-                name="I1",
-                approaches={"west": "S1_I1", "north": "S2_I1", "east": "I2_I1"},
-                length=30, speed=15,
-                phases=(("west", 20), ("north", 10), ("east", 10)),
-                exits=("west_I1",),
-            ),
-            JunctionConfig(
-                name="I2",
-                approaches={"west": "I1_I2", "north": "S3_I2"},
-                length=40, speed=10,
-                phases=(("west", 25), ("north", 15)),
-                exits=("north_I2",),
-            ),
-            JunctionConfig(
-                name="I3",
-                approaches={"west": "I2_I3", "north": "S4_I3"},
-                length=30, speed=15,
-                phases=(("west", 18), ("north", 12)),
-                exits=("east_I3",),
-            ),
-        ),
-        sources=(
-            SourceConfig(name="S1", segment="S1_I1", rate=s1_rate, seed=0),
-            SourceConfig(name="S2", segment="S2_I1", rate=s2_rate, seed=1),
-            SourceConfig(name="S3", segment="S3_I2", rate=s3_rate, seed=2),
-            SourceConfig(name="S4", segment="S4_I3", rate=s4_rate, seed=3),
-        ),
+        segments=(s1_i1, s2_i1, s3_i2, s4_i3, i1_i2, i2_i3, i2_i1),
+        intersections=(i1, i2, i3),
+        sources=(s1, s2, s3, s4),
+        exits=(west, north, east),
         routes=(
-            RouteConfig(name=Route.S1_STRAIGHT, source="S1", segments=("S1_I1", "I1_I2", "I2_I3"),
-                        exit="east_I3", probability=1 - p1_left),
-            RouteConfig(name=Route.S1_LEFT, source="S1", segments=("S1_I1", "I1_I2"),
-                        exit="north_I2", probability=p1_left),
-            RouteConfig(name=Route.S2_TO_I3, source="S2", segments=("S2_I1", "I1_I2", "I2_I3"),
-                        exit="east_I3", probability=1),
-            RouteConfig(name=Route.S3_TO_I3, source="S3", segments=("S3_I2", "I2_I3"),
-                        exit="east_I3", probability=p3_to_I3),
-            RouteConfig(name=Route.S3_TO_I1, source="S3", segments=("S3_I2", "I2_I1"),
-                        exit="west_I1", probability=1 - p3_to_I3),
-            RouteConfig(name=Route.S4_TO_EXIT, source="S4", segments=("S4_I3",),
-                        exit="east_I3", probability=1),
+            RouteConfig(name=Route.S1_STRAIGHT, source=s1, segments=(s1_i1, i1_i2, i2_i3),
+                        exit=east, probability=1 - p1_left),
+            RouteConfig(name=Route.S1_LEFT, source=s1, segments=(s1_i1, i1_i2),
+                        exit=north, probability=p1_left),
+            RouteConfig(name=Route.S2_TO_I3, source=s2, segments=(s2_i1, i1_i2, i2_i3),
+                        exit=east, probability=1),
+            RouteConfig(name=Route.S3_TO_I3, source=s3, segments=(s3_i2, i2_i3),
+                        exit=east, probability=p3_to_I3),
+            RouteConfig(name=Route.S3_TO_I1, source=s3, segments=(s3_i2, i2_i1),
+                        exit=west, probability=1 - p3_to_I3),
+            RouteConfig(name=Route.S4_TO_EXIT, source=s4, segments=(s4_i3,),
+                        exit=east, probability=1),
         ),
-        horizon=horizon,
+        horizon_s=horizon,
     )
 
 
@@ -89,41 +89,22 @@ CONFIG = configuration()
 
 def run(seed=42, *, config=CONFIG, car_arrivals=None, release_blocked_until=None):
     """None включает четыре случайных источника; список RouteArrival заменяет их все."""
-    config.validate()
-    routes = {route.name: route for route in config.routes}
-    prepared = None
-    if car_arrivals is not None:
-        arrivals = list(car_arrivals)
-        if any(not isinstance(arrival, RouteArrival) or arrival.route not in routes
-               for arrival in arrivals):
-            raise ValueError("Расписание должно содержать RouteArrival с известными маршрутами")
-        prepared = {entry.name: [] for entry in config.sources}
-        for arrival in sorted(arrivals, key=lambda entry: entry.time):
-            if arrival.time < config.horizon:
-                prepared[routes[arrival.route].source].append(arrival)
-    network = TrafficNetwork(seed, config, release_blocked_until=release_blocked_until)
-    sources = [network.env.process(source(
-        network.env, entry.rate, config.horizon, Random(seed + entry.seed),
-        None if prepared is None else prepared[entry.name],
-        spawn=lambda arrival, name=entry.name: network.spawn_car(
-            name, arrival.route if arrival is not None else None,
-        ),
-    )) for entry in config.sources]
-    return network.run(sources)
+    return simulate_traffic(seed, config, exercise=8, car_arrivals=car_arrivals,
+                            release_blocked_until=release_blocked_until)
 
 
 def compare(seed=42, *, config=CONFIG):
     """Меняет только длительности I2: west/north 25/15 → 35/5 с."""
-    changed = replace(config, intersections=tuple(
-        replace(junction, phases=(("west", 35), ("north", 5))) if junction.name == "I2"
-        else junction for junction in config.intersections
-    ))
+    junction = next(junction for junction in config.intersections if junction.name == "I2")
+    changed = config.with_topology(junctions={
+        junction: replace(junction, phases=(("west", 35), ("north", 5))),
+    })
     return run(seed, config=config), run(seed, config=changed)
 
 
 def demo():
     """По одному автомобилю каждого маршрута, каждый в собственной симуляции."""
-    config = replace(CONFIG, horizon=1)
+    config = replace(CONFIG, horizon_s=1)
     return tuple(run(config=config, car_arrivals=[RouteArrival(time=0, route=route)]) for route in Route)
 
 

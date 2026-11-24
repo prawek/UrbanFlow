@@ -17,7 +17,7 @@ class Event:
 
 @dataclass
 class Result:
-    exercise: int | str
+    exercise: int | str | None = None
     seed: int | None = None
     events: list[Event] = field(default_factory=list)
     participants: list[Participant] = field(default_factory=list)

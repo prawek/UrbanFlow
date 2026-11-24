@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import simpy
 
 from .data import Direction, validate_number
+from .network_config import ExitConfig
 from .signals import PhaseController, SignalController
 
 
@@ -17,6 +18,11 @@ class SegmentConfig:
     capacity: int | None = None
     green_duration: float = 20
     red_duration: float = 10
+
+    @property
+    def travel_time(self):
+        """Время движения по участку до стоп-линии, с."""
+        return self.approach_length / self.speed
 
     def validate(self):
         if not self.name:
@@ -116,7 +122,7 @@ class RoadSegment:
 
     @property
     def travel_time(self):
-        return self.config.approach_length / self.config.speed
+        return self.config.travel_time
 
     @property
     def crossing_time(self):
@@ -206,8 +212,8 @@ class ControlledIntersection:
     Пока машина ждёт место, перекрёсток остаётся свободным.
 
     Привязку входящих дорог, очереди и передачу машины дальше задают наследники:
-    Intersection — для выбора поворотов в задании 7, NetworkIntersection —
-    для заранее выбранных маршрутов и нескольких подходов в задании 8.
+    Intersection обслуживает очереди по направлениям с одного участка.
+    NetworkIntersection обслуживает очереди отдельных входящих подходов.
     """
 
     def __init__(self, env, controller, release_blocked_until):
@@ -379,23 +385,22 @@ class NetworkIntersection(ControlledIntersection):
     """Перекрёсток сети с отдельным входящим RoadSegment для каждого подхода.
 
     ControlledIntersection отвечает за допуск и резервирование. Этот класс
-    связывает JunctionConfig.approaches с дорогами и запускает местный светофор
+    принимает входящие дороги и запускает местный светофор
     и процесс обслуживания каждого подхода. На подходе одна inbound FIFO-очередь:
     все повороты стоят вместе, свободный поворот не обгоняет заблокированную голову.
 
-    Следующий участок берётся из маршрута автомобиля (car.next_segment).
-    Случайного выбора на перекрёстке нет. После допуска машина проезжает общее
-    для всех подходов расстояние JunctionConfig.length со скоростью config.speed.
+    Сеть определяет следующий участок или выход до ожидания допуска.
+    После допуска машина проезжает перекрёсток за время из JunctionConfig.
     Только после полного проезда освобождается исходный участок; машина
     передаётся на зарезервированный следующий либо завершает путь через finish.
     """
 
-    def __init__(self, env, result, config, segments, *, finish, release_blocked_until=0):
-        config.validate()
+    def __init__(self, env, result, config, approaches, *, finish, destination, release_blocked_until=0):
         super().__init__(env, SignalController(env, result, config), release_blocked_until)
         self.config = config
         self.finish = finish
-        self.approaches = {name: segments[segment] for name, segment in config.approaches.items()}
+        self.destination = destination
+        self.approaches = approaches
 
     def serve_cars(self, approach):
         road = self.approaches[approach]
@@ -405,7 +410,8 @@ class NetworkIntersection(ControlledIntersection):
             while not queue.items:
                 yield road.arrived["inbound"]
             car = queue.items[0]
-            target = car.next_segment
+            destination = self.destination(car, road)
+            target = None if isinstance(destination, ExitConfig) else destination
             lock = yield from self.reserve(road, car, target, approach, duration)
             queue.get()
             visit = road.visits[car.id]
@@ -415,7 +421,7 @@ class NetworkIntersection(ControlledIntersection):
             yield self.env.timeout(duration)
             road.finish_crossing(car)
             if target is None:
-                self.finish(car)
+                self.finish(car, destination)
             else:
                 car.path_index += 1
                 target.enter(car)

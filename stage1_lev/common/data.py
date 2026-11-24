@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from enum import Enum
 from math import isfinite
+from random import Random
 
 
 def validate_number(name: str, value: float, *, allow_zero: bool = False) -> None:
@@ -15,15 +16,6 @@ class Direction(str, Enum):
     STRAIGHT = "straight"
     LEFT = "left"
     RIGHT = "right"
-
-
-class Route(str, Enum):
-    S1_STRAIGHT = "S1_straight"
-    S1_LEFT = "S1_left"
-    S2_TO_I3 = "S2_to_I3"
-    S3_TO_I3 = "S3_to_I3"
-    S3_TO_I1 = "S3_to_I1"
-    S4_TO_EXIT = "S4_to_exit"
 
 
 @dataclass
@@ -89,21 +81,24 @@ class CorridorParticipant(RoadParticipant):
 
 @dataclass
 class NetworkVehicle(RoadParticipant):
-    """Автомобиль с выбранным при создании маршрутом и учётом внешнего ожидания."""
+    """Автомобиль с учётом внешнего ожидания и выбранного пути."""
 
-    # Имя создавшего машину SourceConfig (S1–S4), сохраняется после выхода
+    # Имя создавшего машину источника, сохраняется после выхода
     # и используется для расчёта полного времени по каждому входящему потоку.
     source: str = ""
-    route: Route | None = None
+    # Идентификатор заданного пути. При локальном выборе путь записан в посещениях.
+    route: str | None = None
     admitted_at: float | None = None
-    # Имя фактического выхода из сети из RouteConfig.exit: east_I3, west_I1
-    # или north_I2. До завершения поездки пусто; время выхода хранится в arrived_at.
+    # Имя фактического выхода из сети.
+    # До завершения поездки пусто, время выхода хранится в arrived_at.
     exit: str = ""
     free_flow_time: float = 0.0
     reserved_segment: object | None = field(default=None, repr=False, compare=False,
                                            metadata={"export": False})
     path: tuple = field(default=(), repr=False, compare=False, metadata={"export": False})
     path_index: int = field(default=0, metadata={"export": False})
+    movement_rng: Random | None = field(default=None, repr=False, compare=False,
+                                        metadata={"export": False})
 
     @property
     def next_segment(self):

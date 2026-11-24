@@ -43,7 +43,7 @@ class PhaseController:
 
 
 class BiPhaseController(PhaseController):
-    """Двухфазный светофор заданий 4, 6 и 6а"""
+    """Фиксированный цикл с автомобильной и пешеходной фазами."""
 
     def __init__(self, env, result, green_duration=20, red_duration=10,
                  name="traffic_light"):

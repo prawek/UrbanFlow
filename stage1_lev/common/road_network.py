@@ -1,12 +1,15 @@
 """Дорожная сеть: сборка графа, создание участников и завершение симуляции."""
 
+from collections import defaultdict
 from dataclasses import asdict
 from random import Random
 
 import simpy
 
 from .data import CorridorParticipant, NetworkVehicle
+from .flows import source
 from .monitoring import CorridorResult, NetworkResult, NetworkState
+from .network_config import ExitConfig, RouteArrival
 from .roads import Intersection, NetworkIntersection, RoadSegment
 
 
@@ -48,12 +51,12 @@ class RoadSimulation:
 
 
 class RoadNetwork(RoadSimulation):
-    """Разветвлённая сеть задания 7 с местным выбором поворотов."""
+    """Разветвлённая сеть с очередями по направлениям и пешеходными фазами."""
 
-    def __init__(self, seed, config, *, release_blocked_until=None):
+    def __init__(self, seed, config, *, exercise=None, release_blocked_until=None):
         if config.incoming.capacity is not None:
             raise ValueError("Вместимость входного участка не ограничена")
-        super().__init__(CorridorResult(exercise=7, seed=seed))
+        super().__init__(CorridorResult(exercise=exercise, seed=seed))
         self.counts = {"car": 0, "pedestrian": 0}
         self.intersections = []
         self.by_name = {}
@@ -129,20 +132,36 @@ class RoadNetwork(RoadSimulation):
 
 
 class TrafficNetwork(RoadSimulation):
-    """Граф с несколькими входами, слияниями и неизменными маршрутами."""
+    """Граф с несколькими входами, слияниями и очередями по подходам."""
 
-    def __init__(self, seed, config, *, release_blocked_until=None):
+    def __init__(self, seed, config, *, exercise=None, release_blocked_until=None):
         config.validate()
-        super().__init__(NetworkResult(exercise=8, seed=seed, parameters=[config.parameters(seed)]))
+        super().__init__(NetworkResult(
+            exercise=exercise, seed=seed, parameters=[config.parameters(seed)],
+        ))
         self.config = config
         self.routes = {route.name: route for route in config.routes}
+        self.free_flow_times = {
+            route.name: sum(link.travel_time + link.downstream.travel_time for link in route.segments)
+            for route in config.routes
+        }
         self.sources = {source.name: source for source in config.sources}
         self.route_rng = Random(seed + config.route_seed)
+        self.movements = defaultdict(list)
+        for movement in config.movements:
+            if movement.probability > 0:
+                self.movements[movement.incoming].append(movement)
         self.counts = {name: 0 for name in self.sources}
         self.completed_count = 0
-        self.segments = {link.name: RoadSegment(self.env, self.result, link, lanes=("inbound",))
-                         for link in config.segments}
-        self.road_segments = list(self.segments.values())
+        self.roads = {link: RoadSegment(self.env, self.result, link, lanes=("inbound",))
+                      for link in config.segments}
+        self.segments = {link.name: road for link, road in self.roads.items()}
+        self.road_segments = list(self.roads.values())
+        self.entry_roads = {link.upstream: road for link, road in self.roads.items()
+                            if link.upstream in config.sources}
+        approaches = defaultdict(dict)
+        for link, road in self.roads.items():
+            approaches[link.downstream][link.downstream_side] = road
         self.external_queues = {name: simpy.Store(self.env) for name in self.sources}
         self.source_arrived = {name: self.env.event() for name in self.sources}
         closures = release_blocked_until or {}
@@ -150,20 +169,14 @@ class TrafficNetwork(RoadSimulation):
             raise ValueError("Запрет задан для неизвестного перекрёстка")
         self.intersections = {
             junction.name: NetworkIntersection(
-                self.env, self.result, junction, self.segments, finish=self.finish,
+                self.env, self.result, junction, approaches[junction], finish=self.finish,
+                destination=self.destination,
                 release_blocked_until=closures.get(junction.name, 0),
             ) for junction in config.intersections
         }
         self.result.closures = {
             name: {"release_blocked_until": value} for name, value in closures.items()
         }
-        self.free_flow_times = {}
-        passages = {segment: junction.travel_time for junction in config.intersections
-                    for segment in junction.approaches.values()}
-        for route in config.routes:
-            self.free_flow_times[route.name] = sum(
-                self.segments[name].travel_time + passages[name] for name in route.segments
-            )
         for segment in self.road_segments:
             segment.snapshot()
         for intersection in self.intersections.values():
@@ -172,28 +185,34 @@ class TrafficNetwork(RoadSimulation):
             self.env.process(self.admit_source(name))
         self.snapshot()
 
-    def choose_route(self, source):
-        choices = [route for route in self.routes.values()
-                   if route.source == source and route.probability > 0]
+    @staticmethod
+    def choose(choices, rng):
         if len(choices) == 1:
-            return choices[0].name
-        value = self.route_rng.random()
+            return choices[0]
+        value = rng.random()
         cumulative = 0.0
-        for route in choices:
-            cumulative += route.probability
+        for choice in choices:
+            cumulative += choice.probability
             if value < cumulative:
-                return route.name
-        return choices[-1].name
+                return choice
+        return choices[-1]
 
     def spawn_car(self, source, route=None):
-        route = self.choose_route(source) if route is None else route
-        if route not in self.routes or self.routes[route].source != source:
+        entry = self.sources[source]
+        if route is None and self.routes:
+            choices = [option for option in self.routes.values()
+                       if option.source is entry and option.probability > 0]
+            route = self.choose(choices, self.route_rng).name
+        plan = self.routes.get(route)
+        if route is not None and (plan is None or plan.source is not entry):
             raise ValueError("Маршрут не принадлежит источнику")
         self.counts[source] += 1
         car = NetworkVehicle(
             f"{source}-{self.counts[source]}", "car", float(self.env.now), source=source,
-            route=route, free_flow_time=self.free_flow_times[route],
-            path=tuple(self.segments[name] for name in self.routes[route].segments),
+            route=route, free_flow_time=self.free_flow_times.get(route, 0.0),
+            path=tuple(self.roads[link] for link in plan.segments) if plan else (),
+            # Порядок обслуживания зависит от сигналов, порядок создания стабилен.
+            movement_rng=Random(self.route_rng.getrandbits(128)) if plan is None else None,
         )
         self.register(car)
         self.external_queues[source].put(car)
@@ -206,7 +225,7 @@ class TrafficNetwork(RoadSimulation):
 
     def admit_source(self, source):
         queue = self.external_queues[source]
-        road = self.segments[self.sources[source].segment]
+        road = self.entry_roads[self.sources[source]]
         while True:
             while not queue.items:
                 yield self.source_arrived[source]
@@ -219,8 +238,18 @@ class TrafficNetwork(RoadSimulation):
             self.env.process(road.approach(car, "inbound"))
             self.snapshot()
 
-    def finish(self, car):
-        car.exit = self.routes[car.route].exit
+    def destination(self, car, road):
+        """Выбирает следующий участок или выход один раз, до ожидания допуска."""
+        if car.route is not None:
+            target = car.next_segment
+            return target if target is not None else self.routes[car.route].exit
+        link = road.config
+        car.free_flow_time += road.travel_time + link.downstream.travel_time
+        target = self.choose(self.movements[link], car.movement_rng).target
+        return target if isinstance(target, ExitConfig) else self.roads[target]
+
+    def finish(self, car, exit):
+        car.exit = exit.name
         super().finish(car)
         self.completed_count += 1
         self.snapshot()
@@ -233,7 +262,32 @@ class TrafficNetwork(RoadSimulation):
         ))
 
     def run(self, sources):
-        result = super().run([*sources, self.env.timeout(max(0, self.config.horizon - self.env.now))])
+        result = super().run([*sources, self.env.timeout(max(0, self.config.horizon_s - self.env.now))])
         result.final_external_queues = {name: len(queue.items)
                                         for name, queue in self.external_queues.items()}
         return result
+
+
+def simulate_traffic(seed, config, *, exercise=None, car_arrivals=None, release_blocked_until=None):
+    """Запускает независимые источники или воспроизводит расписание до horizon_s."""
+    network = TrafficNetwork(seed, config, exercise=exercise,
+                             release_blocked_until=release_blocked_until)
+    prepared = None
+    if car_arrivals is not None:
+        arrivals = list(car_arrivals)
+        if any(not isinstance(arrival, RouteArrival) or arrival.route not in network.routes
+               for arrival in arrivals):
+            raise ValueError("Расписание должно содержать RouteArrival с известными маршрутами")
+        prepared = {entry.name: [] for entry in config.sources}
+        for arrival in sorted(arrivals, key=lambda entry: entry.time):
+            if arrival.time < config.horizon_s:
+                prepared[network.routes[arrival.route].source.name].append(arrival)
+
+    sources = [network.env.process(source(
+        network.env, entry.rate, config.horizon_s, Random(seed + entry.seed),
+        None if prepared is None else prepared[entry.name],
+        spawn=lambda arrival, name=entry.name: network.spawn_car(
+            name, arrival.route if arrival is not None else None,
+        ),
+    )) for entry in config.sources]
+    return network.run(sources)
