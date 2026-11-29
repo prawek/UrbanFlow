@@ -211,9 +211,7 @@ class ControlledIntersection:
     При потере разрешения отменяет заявки и возвращает полученное место.
     Пока машина ждёт место, перекрёсток остаётся свободным.
 
-    Привязку входящих дорог, очереди и передачу машины дальше задают наследники:
-    Intersection обслуживает очереди по направлениям с одного участка.
-    NetworkIntersection обслуживает очереди отдельных входящих подходов.
+    Наследники задают входящие дороги, схему очередей и передачу машины дальше.
     """
 
     def __init__(self, env, controller, release_blocked_until):
@@ -423,7 +421,6 @@ class NetworkIntersection(ControlledIntersection):
             if target is None:
                 self.finish(car, destination)
             else:
-                car.path_index += 1
                 target.enter(car)
                 self.env.process(target.approach(car, "inbound"))
             self.crossing.release(lock)

@@ -246,10 +246,6 @@ class NetworkResult(RoadResult):
                    if finished else None
                    for name in ("travel_time", "external_wait", "queue_wait", "delay")},
             }
-        result["routes"] = {
-            route["name"]: sum(car.route == route["name"] for car in self.participants)
-            for route in parameters["routes"]
-        }
         result["intersection_passages"] = {
             junction["name"]: sum(visit.intersection == junction["name"]
                                   and visit.crossing_finished_at is not None for visit in self.visits)

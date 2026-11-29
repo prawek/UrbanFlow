@@ -1,15 +1,22 @@
 """Задание 8: четыре источника, три местных светофора и шесть маршрутов."""
 
+from collections import Counter
 from dataclasses import replace
 from enum import Enum
 
 from ..common.data import validate_number
+from ..common.flows import SourceArrival
 from ..common.network_config import (
-    ExitConfig, JunctionConfig, LinkConfig, NetworkConfig, RouteArrival, RouteConfig, SourceConfig,
+    ExitConfig, JunctionConfig, LinkConfig, MovementConfig, NetworkConfig, SourceConfig,
 )
 from ..common.road_network import simulate_traffic
 
-class Route(str, Enum):
+DEFAULT_LEFT_PROBABILITY = 0.25
+
+
+class TripOutcome(str, Enum):
+    """Метки состоявшихся поездок для отчёта упражнения."""
+
     S1_STRAIGHT = "S1_straight"
     S1_LEFT = "S1_left"
     S2_TO_I3 = "S2_to_I3"
@@ -19,21 +26,20 @@ class Route(str, Enum):
 
 
 def configuration(*, s1_rate=480, s2_rate=120, s3_rate=180, s4_rate=120,
-                  p1_left=0.25, p3_to_I3=0.6, horizon=600):
+                  p3_to_I3=0.6, horizon=600):
     """Создаёт параметры дорожной схемы и входящего спроса задания 8.
 
     s1_rate–s4_rate — интенсивности источников S1–S4, авт./ч; ноль отключает
-    соответствующий источник. p1_left — вероятность северного выхода S1 на I2,
-    p3_to_I3 — вероятность восточного маршрута S3. horizon задаёт конец
+    соответствующий источник. p3_to_I3 — вероятность восточного манёвра S3.
+    horizon задаёт конец
     поступления, с. Смещения seed источников и выбора маршрутов заданы ниже.
 
     L12 и L23 не включают длины перекрёстков. На каждом перекрёстке все подходы
     используют одну длину и скорость проезда, заданные в JunctionConfig.
     """
-    for name, probability in (("p1_left", p1_left), ("p3_to_I3", p3_to_I3)):
-        validate_number(name, probability, allow_zero=True)
-        if probability > 1:
-            raise ValueError(f"{name} должна находиться в [0, 1]")
+    validate_number("p3_to_I3", p3_to_I3, allow_zero=True)
+    if p3_to_I3 > 1:
+        raise ValueError("p3_to_I3 должна находиться в [0, 1]")
     s1 = SourceConfig(name="S1", rate=s1_rate, seed=0)
     s2 = SourceConfig(name="S2", rate=s2_rate, seed=1)
     s3 = SourceConfig(name="S3", rate=s3_rate, seed=2)
@@ -66,19 +72,16 @@ def configuration(*, s1_rate=480, s2_rate=120, s3_rate=180, s4_rate=120,
         intersections=(i1, i2, i3),
         sources=(s1, s2, s3, s4),
         exits=(west, north, east),
-        routes=(
-            RouteConfig(name=Route.S1_STRAIGHT, source=s1, segments=(s1_i1, i1_i2, i2_i3),
-                        exit=east, probability=1 - p1_left),
-            RouteConfig(name=Route.S1_LEFT, source=s1, segments=(s1_i1, i1_i2),
-                        exit=north, probability=p1_left),
-            RouteConfig(name=Route.S2_TO_I3, source=s2, segments=(s2_i1, i1_i2, i2_i3),
-                        exit=east, probability=1),
-            RouteConfig(name=Route.S3_TO_I3, source=s3, segments=(s3_i2, i2_i3),
-                        exit=east, probability=p3_to_I3),
-            RouteConfig(name=Route.S3_TO_I1, source=s3, segments=(s3_i2, i2_i1),
-                        exit=west, probability=1 - p3_to_I3),
-            RouteConfig(name=Route.S4_TO_EXIT, source=s4, segments=(s4_i3,),
-                        exit=east, probability=1),
+        movements=(
+            MovementConfig(incoming=s1_i1, target=i1_i2, probability=1),
+            MovementConfig(incoming=s2_i1, target=i1_i2, probability=1),
+            MovementConfig(incoming=i1_i2, target=i2_i3, probability=1 - DEFAULT_LEFT_PROBABILITY),
+            MovementConfig(incoming=i1_i2, target=north, probability=DEFAULT_LEFT_PROBABILITY),
+            MovementConfig(incoming=s3_i2, target=i2_i3, probability=p3_to_I3),
+            MovementConfig(incoming=s3_i2, target=i2_i1, probability=1 - p3_to_I3),
+            MovementConfig(incoming=i2_i1, target=west, probability=1),
+            MovementConfig(incoming=i2_i3, target=east, probability=1),
+            MovementConfig(incoming=s4_i3, target=east, probability=1),
         ),
         horizon_s=horizon,
     )
@@ -87,25 +90,67 @@ def configuration(*, s1_rate=480, s2_rate=120, s3_rate=180, s4_rate=120,
 CONFIG = configuration()
 
 
-def run(seed=42, *, config=CONFIG, car_arrivals=None, release_blocked_until=None):
-    """None включает четыре случайных источника; список RouteArrival заменяет их все."""
-    return simulate_traffic(seed, config, exercise=8, car_arrivals=car_arrivals,
-                            release_blocked_until=release_blocked_until)
+def _movement_weights(config, p1_left):
+    """На общем подходе I2 поворачивать на север могут только машины S1."""
+    validate_number("p1_left", p1_left, allow_zero=True)
+    if p1_left > 1:
+        raise ValueError("p1_left должна находиться в [0, 1]")
+    north = next(exit for exit in config.exits if exit.name == "north_I2")
+
+    def weights(car, _link, movements):
+        if all(move.target is not north for move in movements):
+            return None
+        probability = p1_left if car.source == "S1" else 0
+        return [probability if move.target is north else 1 - probability for move in movements]
+
+    return weights
 
 
-def compare(seed=42, *, config=CONFIG):
+def run(seed=42, *, config=CONFIG, p1_left=DEFAULT_LEFT_PROBABILITY, car_arrivals=None,
+        release_blocked_until=None):
+    """Запускает случайные потоки или воспроизводит появления SourceArrival."""
+    result = simulate_traffic(seed, config, exercise=8, car_arrivals=car_arrivals,
+                              release_blocked_until=release_blocked_until,
+                              movement_weights=_movement_weights(config, p1_left))
+    result.parameters[0]["p1_left"] = p1_left
+    return result
+
+
+def compare(seed=42, *, config=CONFIG, p1_left=DEFAULT_LEFT_PROBABILITY):
     """Меняет только длительности I2: west/north 25/15 → 35/5 с."""
     junction = next(junction for junction in config.intersections if junction.name == "I2")
     changed = config.with_topology(junctions={
         junction: replace(junction, phases=(("west", 35), ("north", 5))),
     })
-    return run(seed, config=config), run(seed, config=changed)
+    return run(seed, config=config, p1_left=p1_left), run(seed, config=changed, p1_left=p1_left)
+
+
+def classify_trip(car):
+    """Имя фактически завершённой поездки для отчёта упражнения."""
+    return {
+        ("S1", "east_I3"): TripOutcome.S1_STRAIGHT,
+        ("S1", "north_I2"): TripOutcome.S1_LEFT,
+        ("S2", "east_I3"): TripOutcome.S2_TO_I3,
+        ("S3", "east_I3"): TripOutcome.S3_TO_I3,
+        ("S3", "west_I1"): TripOutcome.S3_TO_I1,
+        ("S4", "east_I3"): TripOutcome.S4_TO_EXIT,
+    }[car.source, car.exit]
+
+
+def trip_counts(result):
+    counts = Counter(classify_trip(car) for car in result.participants)
+    return {trip.value: counts[trip] for trip in TripOutcome}
 
 
 def demo():
-    """По одному автомобилю каждого маршрута, каждый в собственной симуляции."""
-    config = replace(CONFIG, horizon_s=1)
-    return tuple(run(config=config, car_arrivals=[RouteArrival(time=0, route=route)]) for route in Route)
+    """Проверяет все ветви по одной машине с детерминированными манёврами."""
+    cases = (("S1", 0, 0.6), ("S1", 1, 0.6), ("S2", 0.25, 0.6),
+             ("S3", 0.25, 1), ("S3", 0.25, 0), ("S4", 0.25, 0.6))
+    return tuple(
+        run(config=configuration(horizon=1, p3_to_I3=p3_to_I3), p1_left=p1_left,
+            car_arrivals=[SourceArrival(time=0, source=source)])
+        for source, p1_left, p3_to_I3 in cases
+    )
 
 
 def spillback_demo(seed=42):

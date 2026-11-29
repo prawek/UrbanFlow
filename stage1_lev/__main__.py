@@ -48,7 +48,7 @@ def main():
         parser.error("--demo требует --exercise 4, 6, 6a, 7 или 8")
     if args.demo and args.exercise == "8":
         for result in exercise08.demo():
-            scenario = result.participants[0].route.value
+            scenario = exercise08.classify_trip(result.participants[0]).value
             print(f"Scenario: {scenario}")
             display(result, args.log)
             if args.output:

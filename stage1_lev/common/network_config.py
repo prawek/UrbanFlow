@@ -129,40 +129,6 @@ class MovementConfig:
     probability: float
 
 
-@dataclass(frozen=True)
-class RouteConfig:
-    """Явный маршрут для сценариев с заранее известными путями.
-
-    Случайный выбор такого маршрута происходит при создании автомобиля.
-    """
-
-    # Уникальный строковый идентификатор маршрута.
-    name: str
-    # Источник, которому принадлежит маршрут.
-    source: SourceConfig
-    # Участки в порядке движения. Первый начинается у source.
-    segments: tuple[LinkConfig, ...]
-    # Выход после последнего участка.
-    exit: ExitConfig
-    # Вероятность выбора среди маршрутов данного источника.
-    probability: float
-
-
-@dataclass(frozen=True)
-class RouteArrival:
-    """Явное появление по именованному маршруту, в том числе с вероятностью ноль."""
-
-    # Момент создания до внешней очереди, с от начала симуляции.
-    time: float
-    # Идентификатор маршрута. Источник определяется по маршруту.
-    route: str
-
-    def __post_init__(self):
-        validate_number("Время появления", self.time, allow_zero=True)
-        if not isinstance(self.route, str) or not self.route:
-            raise ValueError("Нужен непустой строковый идентификатор маршрута")
-
-
 def _validate_probabilities(choices):
     if not isclose(sum(choice.probability for choice in choices), 1, rel_tol=0, abs_tol=1e-12):
         raise ValueError("Сумма вероятностей выбора должна равняться 1")
@@ -170,10 +136,9 @@ def _validate_probabilities(choices):
 
 @dataclass(frozen=True)
 class NetworkConfig:
-    """Граф, источники и один способ выбора пути: routes либо movements.
+    """Граф, источники и допустимые манёвры.
 
-    Связанные объекты должны входить в соответствующие коллекции именно
-    как те же экземпляры. Полные маршруты нужны только режиму routes.
+    Ссылки должны вести к тем же экземплярам объектов в коллекциях сети.
     """
 
     # Направленные участки, включая поступления с границы сети.
@@ -184,26 +149,22 @@ class NetworkConfig:
     sources: tuple[SourceConfig, ...]
     # Свободные выходы.
     exits: tuple[ExitConfig, ...]
-    # Опциональные полные маршруты, включая пути для явного расписания.
-    routes: tuple[RouteConfig, ...] = ()
-    # Опциональные локальные манёвры с вероятностями по входящему участку.
-    movements: tuple[MovementConfig, ...] = ()
+    # Локальные манёвры с вероятностями по входящему участку.
+    movements: tuple[MovementConfig, ...]
     # Исключительная верхняя граница поступления участников в секундах.
     horizon_s: float = 600
-    # Смещение отдельного seed выбора пути. Оно отличается от смещений источников.
-    route_seed: int = 4
+    # Смещение seed, из которого создаются генераторы выбора манёвров для машин.
+    movement_seed: int = 4
 
     def validate(self):
         """Проверяет параметры, ссылки графа и правила маршрутизации."""
         validate_number("Горизонт генерации", self.horizon_s)
-        for entries in (self.segments, self.intersections, self.sources, self.exits, self.routes):
+        for entries in (self.segments, self.intersections, self.sources, self.exits):
             names = [entry.name for entry in entries]
             if any(not isinstance(name, str) or not name for name in names) or len(set(names)) != len(names):
                 raise ValueError("Имена объектов одного типа должны быть непустыми и различаться")
         if not self.sources or not self.segments or not self.intersections or not self.exits:
             raise ValueError("Нужны источники, участки, перекрёстки и выходы")
-        if bool(self.routes) == bool(self.movements):
-            raise ValueError("Задайте либо полные маршруты, либо локальные манёвры")
         segments = set(self.segments)
         junctions = set(self.intersections)
         sources = set(self.sources)
@@ -227,29 +188,13 @@ class NetworkConfig:
             raise ValueError("У источника должен быть входящий участок")
         if any(exit.junction not in junctions for exit in self.exits):
             raise ValueError("Выход ссылается на незарегистрированный перекрёсток")
-        seeds = [source.seed for source in self.sources] + [self.route_seed]
+        seeds = [source.seed for source in self.sources] + [self.movement_seed]
         if any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
             raise ValueError("Источникам и выбору пути нужны разные целочисленные seed")
         for source in self.sources:
             validate_number("Интенсивность источника", source.rate, allow_zero=True)
 
-        if self.routes:
-            for route in self.routes:
-                validate_number("Вероятность маршрута", route.probability, allow_zero=True)
-                if (route.probability > 1 or route.source not in sources or not route.segments
-                        or any(link not in segments for link in route.segments)):
-                    raise ValueError("У маршрута должны быть известные участки, источник и вероятность в [0, 1]")
-                if route.segments[0] is not entry_links[route.source]:
-                    raise ValueError("Маршрут должен начинаться на участке своего источника")
-                if any(previous is following or previous.downstream is not following.upstream
-                       for previous, following in zip(route.segments, route.segments[1:])):
-                    raise ValueError("Маршрут содержит несвязанные участки")
-                if route.exit not in exits or route.exit.junction is not route.segments[-1].downstream:
-                    raise ValueError("Маршрут должен заканчиваться доступным выходом")
-            for source in self.sources:
-                _validate_probabilities(route for route in self.routes if route.source is source)
-        else:
-            self._validate_movements(segments, exits, entry_links.values())
+        self._validate_movements(segments, exits, entry_links.values())
 
     def _validate_movements(self, segments, exits, entry_links):
         choices = defaultdict(list)
@@ -310,8 +255,6 @@ class NetworkConfig:
         return replace(
             self, segments=tuple(updated_links.values()), exits=tuple(updated_exits.values()),
             intersections=tuple(junctions.get(junction, junction) for junction in self.intersections),
-            routes=tuple(replace(route, segments=tuple(updated_links[link] for link in route.segments),
-                                 exit=updated_exits[route.exit]) for route in self.routes),
             movements=tuple(replace(movement, incoming=updated_links[movement.incoming],
                                     target=targets[movement.target]) for movement in self.movements),
         )
@@ -319,7 +262,7 @@ class NetworkConfig:
     def parameters(self, seed):
         """Сериализует связи по именам и записывает фактические seed запуска."""
         return {
-            "horizon_s": self.horizon_s, "route_seed": seed + self.route_seed,
+            "horizon_s": self.horizon_s, "movement_seed": seed + self.movement_seed,
             "segments": [
                 {"name": link.name, "approach_length": link.approach_length, "speed": link.speed,
                  "capacity": link.capacity, "upstream": link.upstream.name,
@@ -338,12 +281,6 @@ class NetworkConfig:
                 {**asdict(source), "seed": seed + source.seed,
                  "segment": next(link.name for link in self.segments if link.upstream is source)}
                 for source in self.sources
-            ],
-            "routes": [
-                {"name": route.name, "source": route.source.name,
-                 "segments": [link.name for link in route.segments],
-                 "exit": route.exit.name, "probability": route.probability}
-                for route in self.routes
             ],
             "movements": [
                 {"incoming": move.incoming.name, "target": move.target.name,

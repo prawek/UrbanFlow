@@ -81,13 +81,11 @@ class CorridorParticipant(RoadParticipant):
 
 @dataclass
 class NetworkVehicle(RoadParticipant):
-    """Автомобиль с учётом внешнего ожидания и выбранного пути."""
+    """Автомобиль с учётом внешнего ожидания и местного выбора манёвров."""
 
     # Имя создавшего машину источника, сохраняется после выхода
     # и используется для расчёта полного времени по каждому входящему потоку.
     source: str = ""
-    # Идентификатор заданного пути. При локальном выборе путь записан в посещениях.
-    route: str | None = None
     admitted_at: float | None = None
     # Имя фактического выхода из сети.
     # До завершения поездки пусто, время выхода хранится в arrived_at.
@@ -95,14 +93,8 @@ class NetworkVehicle(RoadParticipant):
     free_flow_time: float = 0.0
     reserved_segment: object | None = field(default=None, repr=False, compare=False,
                                            metadata={"export": False})
-    path: tuple = field(default=(), repr=False, compare=False, metadata={"export": False})
-    path_index: int = field(default=0, metadata={"export": False})
     movement_rng: Random | None = field(default=None, repr=False, compare=False,
                                         metadata={"export": False})
-
-    @property
-    def next_segment(self):
-        return self.path[self.path_index + 1] if self.path_index + 1 < len(self.path) else None
 
     @property
     def external_wait(self):

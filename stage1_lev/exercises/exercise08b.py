@@ -1,22 +1,14 @@
 """Задание 8b: прямоугольная сеть с местными сигналами и зелёной волной."""
 
 from dataclasses import replace
-from enum import Enum
 
 from ..common.data import validate_number
-from ..common.network_config import ExitConfig, JunctionConfig, LinkConfig, NetworkConfig, RouteConfig, SourceConfig
+from ..common.network_config import ExitConfig, JunctionConfig, LinkConfig, MovementConfig, NetworkConfig, SourceConfig
 from ..common.reporting import display, export
 from ..common.road_network import simulate_traffic
 
 
-class Route08b(str, Enum):
-    S1_UPPER = "S1_upper"
-    S1_TO_SOUTH = "S1_to_south"
-    S2_LOWER = "S2_lower"
-    S3_TO_LOWER = "S3_to_lower"
-
-
-WAVE_ROUTES = (Route08b.S1_UPPER, Route08b.S2_LOWER)
+WAVE_LINKS = ("I1_I2", "I3_I4")
 
 
 def _with_offset(junction, first_phase_at):
@@ -48,13 +40,16 @@ def _junction(*, name, vehicle_phases, length, speed, green_duration, offset,
     return _with_offset(junction, offset)
 
 
-def configuration(*, s1_rate=320, s2_rate=270, s3_rate=220, horizon=600, green_duration=20):
+def configuration(*, s1_rate=320, s2_rate=270, s3_rate=220, horizon=600, green_duration=20, south_probability=0.2):
     """Задаёт независимый план сигналов, геометрию и спрос по схеме 8b.
 
     Интенсивности указаны в авт./ч, horizon и green_duration — в секундах.
     У каждого подхода один зелёный интервал и три красных за цикл.
     """
     validate_number("Длительность зелёного сигнала", green_duration)
+    validate_number("south_probability", south_probability, allow_zero=True)
+    if south_probability > 1:
+        raise ValueError("south_probability должна находиться в [0, 1]")
     horizontal_length = 180
     vertical_length = 150
     crossing_width = 6
@@ -117,15 +112,17 @@ def configuration(*, s1_rate=320, s2_rate=270, s3_rate=220, horizon=600, green_d
         sources=(s1, s2, s3),
         exits=(ExitConfig(name="west_I1", junction=i1), ExitConfig(name="north_I1", junction=i1),
                east_i2, ExitConfig(name="west_I3", junction=i3), east_i4, south_i4),
-        routes=(
-            RouteConfig(name=Route08b.S1_UPPER, source=s1, segments=(s1_i1, i1_i2),
-                        exit=east_i2, probability=0.8),
-            RouteConfig(name=Route08b.S1_TO_SOUTH, source=s1, segments=(s1_i1, i1_i2, i2_p2, p2_i4),
-                        exit=south_i4, probability=0.2),
-            RouteConfig(name=Route08b.S2_LOWER, source=s2, segments=(s2_i3, i3_i4),
-                        exit=east_i4, probability=1),
-            RouteConfig(name=Route08b.S3_TO_LOWER, source=s3, segments=(s3_i1, i1_p1, p1_i3, i3_i4),
-                        exit=east_i4, probability=1),
+        movements=(
+            MovementConfig(incoming=s1_i1, target=i1_i2, probability=1),
+            MovementConfig(incoming=s2_i3, target=i3_i4, probability=1),
+            MovementConfig(incoming=s3_i1, target=i1_p1, probability=1),
+            MovementConfig(incoming=i1_i2, target=east_i2, probability=1 - south_probability),
+            MovementConfig(incoming=i1_i2, target=i2_p2, probability=south_probability),
+            MovementConfig(incoming=i2_p2, target=p2_i4, probability=1),
+            MovementConfig(incoming=p2_i4, target=south_i4, probability=1),
+            MovementConfig(incoming=i1_p1, target=p1_i3, probability=1),
+            MovementConfig(incoming=p1_i3, target=i3_i4, probability=1),
+            MovementConfig(incoming=i3_i4, target=east_i4, probability=1),
         ),
         horizon_s=horizon,
     )
@@ -147,35 +144,35 @@ def _green_start(junction, approach):
 def green_wave(config=CONFIG):
     """Сдвигает начало зелёного на время движения между стоп-линиями."""
     offsets = {}
-    for route in config.routes:
-        if route.name not in WAVE_ROUTES:
-            continue
-        for incoming, outgoing in zip(route.segments, route.segments[1:]):
-            before = offsets.get(incoming.downstream, incoming.downstream)
-            after = offsets.get(outgoing.downstream, outgoing.downstream)
-            elapsed = sum(duration for _, duration in before.phases[:before.initial_phase])
-            elapsed += before.initial_elapsed
-            travel = before.travel_time + outgoing.travel_time
-            first_phase_at = (_green_start(before, incoming.downstream_side) - elapsed + travel
-                              - _green_start(after, outgoing.downstream_side))
-            offsets[outgoing.downstream] = _with_offset(after, first_phase_at)
+    for link_name in WAVE_LINKS:
+        outgoing = next(link for link in config.segments if link.name == link_name)
+        incoming = next(link for link in config.segments
+                        if link.downstream is outgoing.upstream and link.downstream_side == "west")
+        before = offsets.get(incoming.downstream, incoming.downstream)
+        after = offsets.get(outgoing.downstream, outgoing.downstream)
+        elapsed = sum(duration for _, duration in before.phases[:before.initial_phase])
+        elapsed += before.initial_elapsed
+        travel = before.travel_time + outgoing.travel_time
+        first_phase_at = (_green_start(before, incoming.downstream_side) - elapsed + travel
+                          - _green_start(after, outgoing.downstream_side))
+        offsets[outgoing.downstream] = _with_offset(after, first_phase_at)
     return config.with_topology(junctions=offsets)
 
 
 def run(seed=42, *, config=CONFIG, car_arrivals=None, release_blocked_until=None):
-    """Запускает заданный план. RouteArrival заменяет случайные появления."""
+    """Запускает заданный план. SourceArrival заменяет случайные появления."""
     return simulate_traffic(seed, config, exercise="8b", car_arrivals=car_arrivals,
                             release_blocked_until=release_blocked_until)
 
 
 def compare(seed=42, *, config=CONFIG):
-    """Оба запуска используют одинаковые seed источников и выбора маршрутов."""
+    """Оба запуска используют одинаковые seed источников и выбора манёвров."""
     return run(seed, config=config), run(seed, config=green_wave(config))
 
 
 def display_comparison(seed=42, *, show_log=False, output=None):
     results = compare(seed)
-    print("Green wave routes: " + ", ".join(route.value for route in WAVE_ROUTES))
+    print("Green wave links: " + ", ".join(WAVE_LINKS))
     for scenario, result in zip(("independent", "green_wave"), results):
         print(f"Scenario: {scenario}")
         display(result, show_log)
