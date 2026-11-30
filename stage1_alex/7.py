@@ -16,7 +16,6 @@ ROAD_TO_LOCAL = 10.0
 LOCAL_CROSSING = 2.0
 PEDESTRIAN_CROSSING = 5.0
 
-# [start, end) intervals within the common 60-second cycle.
 CENTER_PHASES = ((0.0, 24.0, "through"),
                  (24.0, 36.0, "left"),
                  (36.0, 48.0, "right"),
