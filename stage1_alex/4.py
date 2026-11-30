@@ -1,4 +1,5 @@
 """Автомобильная и пешеходная FIFO-очереди у регулируемого перехода."""
+import csv
 import math
 import random
 from dataclasses import dataclass, field
@@ -48,6 +49,12 @@ class Participant:
         self.crossing_started_at = None
         self.crossing_finished_at = None
         self.route_finished_event = env.event()
+
+    @property
+    def travel_time(self) -> float | None:
+        if self.crossing_finished_at is None:
+            return None
+        return self.crossing_finished_at - self.appeared_at
 
     def duration(self, distance: float) -> float:
         return distance / self.speed
@@ -124,6 +131,18 @@ class Journal:
     def count_finished(self) -> int:
         return sum(p.crossing_finished_at is not None for p in self.participants)
 
+    def car_travel_times(self) -> list[float]:
+        return [
+            p.travel_time for p in self.participants
+            if p.kind is Kind.CAR and p.travel_time is not None
+        ]
+
+    def average_car_travel_time(self) -> float:
+        times = self.car_travel_times()
+        if not times:
+            raise ValueError("Нельзя вычислить среднее время: в модели нет завершивших маршрут автомобилей")
+        return sum(times) / len(times)
+
 
 def poisson_source(
     env: simpy.Environment,
@@ -133,6 +152,11 @@ def poisson_source(
     rng: random.Random,
     spawn: Callable[..., None],
 ):
+    if not math.isfinite(rate_per_hour) or rate_per_hour < 0:
+        raise ValueError("Интенсивность потока должна быть конечной и неотрицательной")
+    if rate_per_hour == 0:
+        yield env.timeout(max(0.0, horizon_s - env.now))
+        return
     rate_per_second = rate_per_hour / 3600.0
     while True:
         interval = rng.expovariate(rate_per_second)
@@ -183,6 +207,9 @@ class SignalizedCrossingSimulation:
         pedestrian_crossing_length: float = 7.0,
         car_arrivals: Iterable[float] | None = None,
         pedestrian_arrivals: Iterable[float] | None = None,
+        car_rate_per_hour: float = 360.0,
+        pedestrian_rate_per_hour: float = 180.0,
+        is_car_at_stop_line: bool = False,
     ) -> None:
         self.env = env
         self.journal = Journal()
@@ -197,7 +224,15 @@ class SignalizedCrossingSimulation:
         if not math.isfinite(pedestrian_crossing_length) or pedestrian_crossing_length <= 0:
             raise ValueError("Длина пешеходного перехода должна быть конечным положительным числом")
             
+        if not math.isfinite(car_rate_per_hour) or car_rate_per_hour < 0:
+            raise ValueError("Интенсивность автомобилей должна быть конечной и неотрицательной")
+        if not math.isfinite(pedestrian_rate_per_hour) or pedestrian_rate_per_hour < 0:
+            raise ValueError("Интенсивность пешеходов должна быть конечной и неотрицательной")
+
         self.horizon_s = horizon_s
+        self.car_rate_per_hour = car_rate_per_hour
+        self.pedestrian_rate_per_hour = pedestrian_rate_per_hour
+        self.is_car_at_stop_line = is_car_at_stop_line
         self.car_intersection_approach_length = intersection_approach_length
         self.car_crossing_length = car_crossing_length
         self.pedestrian_crossing_length = pedestrian_crossing_length
@@ -222,7 +257,7 @@ class SignalizedCrossingSimulation:
             participant_id = self.journal.count(kind) + 1
             if kind == Kind.CAR:
                 participant = Car(self.env, car_queue, participant_id, self.now())
-                distance = self.car_intersection_approach_length
+                distance = 0.0 if self.is_car_at_stop_line else self.car_intersection_approach_length
                 crossing_length = self.car_crossing_length
             else:
                 participant = Pedestrian(self.env, pedestrian_queue, participant_id, self.now())
@@ -238,8 +273,8 @@ class SignalizedCrossingSimulation:
 
         sources = []
         for kind, arrivals, rate, stream_seed in (
-            (Kind.CAR, self.car_arrivals, 360.0, self.seed),
-            (Kind.PEDESTRIAN, self.pedestrian_arrivals, 180.0, self.seed + 1),
+            (Kind.CAR, self.car_arrivals, self.car_rate_per_hour, self.seed),
+            (Kind.PEDESTRIAN, self.pedestrian_arrivals, self.pedestrian_rate_per_hour, self.seed + 1),
         ):
             process = self.env.process(self.source(kind, arrivals, rate, stream_seed, spawn))
             sources.append(process)
@@ -256,15 +291,129 @@ class SignalizedCrossingSimulation:
         return poisson_source(self.env, kind, rate, self.horizon_s, random.Random(stream_seed), spawn)
 
 
+
+@dataclass(frozen=True)
+class ExperimentPoint:
+    pedestrian_rate_per_hour: float
+    average_car_travel_time_s: float
+    car_count: int
+    replications: int
+
+
+def run_pedestrian_intensity_experiment(
+    pedestrian_rates: Iterable[float] = (0, 60, 120, 180, 240, 300, 360),
+    *,
+    car_rate_per_hour: float = 360.0,
+    replications: int = 5,
+    seed: int = 42,
+    horizon_s: float = 600.0,
+) -> list[ExperimentPoint]:
+    """Проводит серию независимых запусков при фиксированном потоке автомобилей.
+
+    Для каждой интенсивности используются отдельные Environment. В пределах
+    одного номера повторения seed автомобилей одинаков, поэтому автомобильный
+    поток не меняется при сравнении интенсивностей пешеходов.
+    Среднее считается по времени проезда всех автомобилей во всех повторах.
+    """
+    rates = tuple(float(rate) for rate in pedestrian_rates)
+    if not rates:
+        raise ValueError("Нужно задать хотя бы одну интенсивность пешеходов")
+    if any(not math.isfinite(rate) or rate < 0 for rate in rates):
+        raise ValueError("Интенсивности пешеходов должны быть конечными и неотрицательными")
+    if type(replications) is not int or replications < 1:
+        raise ValueError("Число повторений должно быть положительным целым числом")
+    if not math.isfinite(car_rate_per_hour) or car_rate_per_hour <= 0:
+        raise ValueError("Интенсивность автомобилей должна быть положительной")
+
+    points: list[ExperimentPoint] = []
+    for pedestrian_rate in rates:
+        all_car_times: list[float] = []
+        total_cars = 0
+        for repetition in range(replications):
+            simulation = SignalizedCrossingSimulation(
+                env=simpy.Environment(),
+                seed=seed + repetition,
+                horizon_s=horizon_s,
+                car_rate_per_hour=car_rate_per_hour,
+                pedestrian_rate_per_hour=pedestrian_rate,
+            )
+            journal = simulation.run()
+            car_times = journal.car_travel_times()
+            all_car_times.extend(car_times)
+            total_cars += len(car_times)
+        if not all_car_times:
+            raise RuntimeError(
+                f"Нет завершивших маршрут автомобилей для интенсивности {pedestrian_rate:g} пеш./ч"
+            )
+        points.append(ExperimentPoint(
+            pedestrian_rate_per_hour=pedestrian_rate,
+            average_car_travel_time_s=sum(all_car_times) / len(all_car_times),
+            car_count=total_cars,
+            replications=replications,
+        ))
+    return points
+
+
+def save_experiment_csv(
+    results: Iterable[ExperimentPoint],
+    output_path: str = "task4_experiment.csv",
+) -> None:
+    with open(output_path, "w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file, delimiter=";")
+        writer.writerow((
+            "Интенсивность пешеходов, чел/ч",
+            "Среднее время проезда автомобилей, с",
+            "Количество автомобилей",
+            "Количество повторений",
+        ))
+        for point in results:
+            writer.writerow((
+                point.pedestrian_rate_per_hour,
+                point.average_car_travel_time_s,
+                point.car_count,
+                point.replications,
+            ))
+
+
+def plot_experiment_results(
+    results: Iterable[ExperimentPoint],
+    output_path: str = "task4_pedestrian_intensity.png",
+) -> None:
+    """Строит обязательный график зависимости среднего времени от потока пешеходов."""
+    points = tuple(results)
+    if not points:
+        raise ValueError("Нет результатов для построения графика")
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise RuntimeError(
+            "Для построения графика установите matplotlib: pip install matplotlib"
+        ) from error
+
+    x = [point.pedestrian_rate_per_hour for point in points]
+    y = [point.average_car_travel_time_s for point in points]
+    figure, axis = plt.subplots(figsize=(9, 5))
+    axis.plot(x, y, marker="o", linewidth=2)
+    axis.set_title("Зависимость среднего времени проезда от интенсивности пешеходов")
+    axis.set_xlabel("Интенсивность потока пешеходов, чел./ч")
+    axis.set_ylabel("Среднее время проезда автомобиля, с")
+    axis.grid(True, alpha=0.3)
+    figure.tight_layout()
+    figure.savefig(output_path, dpi=160)
+    plt.close(figure)
+
+
 def main() -> None:
-    result = SignalizedCrossingSimulation(
-        car_arrivals=[0, 0, 0],
-        pedestrian_arrivals=[1, 1],
-        env=simpy.Environment()
-    ).run()
-    for participant in result.participants:
-        print(f"id={participant.id}, kind={participant.kind.value}, queue_entered_at={participant.queue_entered_at}, "
-              f"crossing_started_at={participant.crossing_started_at}, crossing_finished_at={participant.crossing_finished_at}")
+    results = run_pedestrian_intensity_experiment()
+    save_experiment_csv(results)
+    plot_experiment_results(results)
+    print("Интенсивность пешеходов | Среднее время проезда, с | Автомобилей")
+    for point in results:
+        print(
+            f"{point.pedestrian_rate_per_hour:8.1f} | "
+            f"{point.average_car_travel_time_s:24.3f} | {point.car_count}"
+        )
+    print("Сохранены task4_experiment.csv и task4_pedestrian_intensity.png")
 
 
 if __name__ == "__main__":
