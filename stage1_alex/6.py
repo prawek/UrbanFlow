@@ -1,4 +1,5 @@
 """Заполненный downstream-участок блокирует выпуск перед переходом."""
+from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field
@@ -18,7 +19,52 @@ class LightPhase(str, Enum):
     PEDESTRIANS = "pedestrians"
 
 
-@dataclass(init=False)
+@dataclass(eq=False)
+class RoadSegment:
+    """Участок дороги A или B с явной связью со следующим участком."""
+
+    env: simpy.Environment
+    name: str
+    capacity: int | None
+    next_segment: RoadSegment | None = None
+    vehicles: list[Participant] = field(default_factory=list)
+    free_places: simpy.Container | None = field(init=False, default=None)
+
+    def __post_init__(self) -> None:
+        if self.capacity is not None:
+            if type(self.capacity) is not int or self.capacity <= 0:
+                raise ValueError("Вместимость участка должна быть положительным целым числом или None")
+            self.free_places = simpy.Container(
+                self.env, capacity=self.capacity, init=self.capacity
+            )
+
+    def enter(self, vehicle: Participant) -> None:
+        if any(item is vehicle for item in self.vehicles):
+            raise RuntimeError(f"Автомобиль уже находится на участке {self.name}")
+        if self.capacity is not None and len(self.vehicles) >= self.capacity:
+            raise RuntimeError(f"Превышена вместимость участка {self.name}")
+        self.vehicles.append(vehicle)
+        vehicle.current_segment = self
+        vehicle.segment_history.append(self.name)
+
+    def leave(self, vehicle: Participant) -> None:
+        index = next(
+            (i for i, item in enumerate(self.vehicles) if item is vehicle),
+            None,
+        )
+        if index is None:
+            raise RuntimeError(f"Автомобиль отсутствует на участке {self.name}")
+        self.vehicles.pop(index)
+
+    @property
+    def occupied_or_reserved_count(self) -> int:
+        if self.capacity is None or self.free_places is None:
+            return len(self.vehicles)
+        return self.capacity - int(self.free_places.level)
+
+
+
+@dataclass(init=False, eq=False)
 class Participant:
     env: simpy.Environment
     queue: simpy.Store
@@ -32,6 +78,9 @@ class Participant:
     crossing_finished_at: float | None = None
     finished_at: float | None = None
     downstream_blocked_time: float = 0.0
+    current_segment: RoadSegment | None = None
+    reserved_segment: RoadSegment | None = None
+    segment_history: list[str | None] = field(default_factory=list)
 
     def __init__(
         self,
@@ -52,6 +101,9 @@ class Participant:
         self.finished_at = None
         self.route_finished_event = env.event()
         self.downstream_blocked_time = 0.0
+        self.current_segment = None
+        self.reserved_segment = None
+        self.segment_history = []
 
     def travel(self, distance: float):
         yield self.env.timeout(self.duration(distance))
@@ -60,13 +112,17 @@ class Participant:
         self,
         distance: float,
         exit_blocked_until: float,
-        free_downstream: simpy.Container,
+        downstream_segment: RoadSegment,
         notify_capacity: Callable[[], None],
     ):
         yield from self.travel(distance)
         if self.env.now < exit_blocked_until:
             yield self.env.timeout(exit_blocked_until - self.env.now)
-        yield free_downstream.put(1)
+        downstream_segment.leave(self)
+        self.current_segment = None
+        self.segment_history.append(None)
+        assert downstream_segment.free_places is not None
+        yield downstream_segment.free_places.put(1)
         notify_capacity()
         self.route_finished_event.succeed()
 
@@ -96,31 +152,74 @@ class Car(Participant):
         self,
         light_phase_controller,
         crossing_length: float,
-        free_downstream: simpy.Container,
+        downstream_segment: RoadSegment,
         capacity_changed: Callable[[], simpy.Event],
         downstream_length: float,
         exit_blocked_until: float,
         notify_capacity: Callable[[], None],
     ):
+        if downstream_segment.free_places is None:
+            raise RuntimeError("У downstream-участка должна быть ограниченная вместимость")
+
         while True:
             car = yield self.queue.get()
+            crossing_duration = car.duration(crossing_length)
+
+            # Сначала проверяем сигнал и остаток зелёного. Если B заполнен,
+            # после каждого события повторяем обе проверки.
             while True:
-                if light_phase_controller.phase is not LightPhase.VEHICLES:
+                if (
+                    light_phase_controller.phase is not LightPhase.VEHICLES
+                    or self.env.now + crossing_duration > light_phase_controller.phase_ends_at
+                ):
                     yield light_phase_controller.phase_changed_event
                     continue
-                if free_downstream.level < 1:
+
+                if downstream_segment.free_places.level < 1:
                     wait_started = float(self.env.now)
-                    yield simpy.AnyOf(self.env, [capacity_changed(), light_phase_controller.phase_changed_event])
+                    yield simpy.AnyOf(
+                        self.env,
+                        [capacity_changed(), light_phase_controller.phase_changed_event],
+                    )
                     car.downstream_blocked_time += float(self.env.now) - wait_started
                     continue
-                yield free_downstream.get(1)
+
+                # Резервируем место на B до въезда на переход.
+                yield downstream_segment.free_places.get(1)
+                car.reserved_segment = downstream_segment
+
+                # Повторная проверка закрывает граничный случай, когда фаза
+                # сменилась в момент выдачи события резервирования.
+                if (
+                    light_phase_controller.phase is not LightPhase.VEHICLES
+                    or self.env.now + crossing_duration > light_phase_controller.phase_ends_at
+                ):
+                    car.reserved_segment = None
+                    yield downstream_segment.free_places.put(1)
+                    notify_capacity()
+                    if light_phase_controller.phase is not LightPhase.VEHICLES:
+                        yield light_phase_controller.phase_changed_event
+                    continue
                 break
+
             car.crossing_started_at = float(self.env.now)
             print(f"time={self.env.now:.3f}, id={car.id}, kind={car.kind.value}, crossing_started")
-            yield self.env.timeout(car.duration(crossing_length))
+            yield self.env.timeout(crossing_duration)
             car.crossing_finished_at = float(self.env.now)
+
+            # Только после полного проезда перехода происходит A -> B.
+            if car.current_segment is not None:
+                car.current_segment.leave(car)
+            downstream_segment.enter(car)
+            car.reserved_segment = None
             print(f"time={self.env.now:.3f}, id={car.id}, kind={car.kind.value}, downstream_entered")
-            self.env.process(car.travel_downstream(downstream_length, exit_blocked_until, free_downstream, notify_capacity))
+            self.env.process(car.travel_downstream(
+                downstream_length,
+                exit_blocked_until,
+                downstream_segment,
+                notify_capacity,
+            ))
+
 
 
 class Pedestrian(Participant):
@@ -151,6 +250,10 @@ class Pedestrian(Participant):
                 pedestrian.route_finished_event.succeed()
 
 
+# Термин из спецификации задания: Vehicle — автомобильная модель Car.
+Vehicle = Car
+
+
 @dataclass
 class Journal:
     participants: list[Participant] = field(default_factory=list)
@@ -161,6 +264,9 @@ class Journal:
 
     def count_finished(self) -> int:
         return sum(p.finished_at is not None for p in self.participants)
+
+    def cars(self) -> list[Participant]:
+        return [p for p in self.participants if p.kind is Kind.CAR]
 
 
 def poisson_source(
@@ -289,7 +395,12 @@ class DownstreamSpillbackSimulation:
     def run(self) -> Journal:
         car_queue = simpy.Store(self.env)
         pedestrian_queue = simpy.Store(self.env)
-        free_downstream = simpy.Container(self.env, capacity=self.downstream_capacity_count, init=self.downstream_capacity_count)
+        segment_a = RoadSegment(self.env, "A", capacity=None)
+        segment_b = RoadSegment(self.env, "B", capacity=self.downstream_capacity_count)
+        segment_a.next_segment = segment_b
+        self.segments = {"A": segment_a, "B": segment_b}
+        assert segment_b.free_places is not None
+        free_downstream = segment_b.free_places
         light_phase_controller = PhaseController(self.env)
         capacity_changed_event = self.env.event()
         participant_processes: list[simpy.Process] = []
@@ -313,13 +424,15 @@ class DownstreamSpillbackSimulation:
             participant_type = Car if kind is Kind.CAR else Pedestrian
             participant = participant_type(self.env, queue, participant_id, self.now())
             self.journal.participants.append(participant)
-            
+            if kind is Kind.CAR:
+                segment_a.enter(participant)
+
             if participant_id == 1:
                 if kind is Kind.CAR:
                     self.env.process(participant.serve_crossing(
                         light_phase_controller,
                         self.car_crossing_length,
-                        free_downstream,
+                        segment_b,
                         lambda: capacity_changed_event,
                         self.downstream_length,
                         self.exit_blocked_until,
