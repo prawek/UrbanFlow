@@ -1,0 +1,56 @@
+site,direction_label,buses,minibuses,passenger_cars,trucks,trucks_at_most_10_t,trucks_over_10_t,pcu_as_reported,truck_share_as_reported,capacity_units_per_hour,source_url
+ул. Большая Починковская - ул. Свободы - ул. Хальзовская,на ул. Свободы,17,4,671,37,29,8,783.6,5%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Большая Починковская - ул. Свободы - ул. Хальзовская,на ул. Хальзовская,1,1,110,5,5,0,122.3,9%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Большая Починковская - ул. Свободы - ул. Хальзовская,на Б. Починковская,5,0,207,17,11,6,249.1,23%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Большая Починковская - ул. Свободы - ул. Хальзовская,на ул. Героя Сутырина,25,4,861,37,31,6,994.3,16%,1200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Белинского – ул. Ванеева.,на ул. Белинского,19,20,1063,23,20,3,1186.7,2%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Белинского – ул. Ванеева.,на ул. Ванеева,53,12,748,8,8,0,895.8,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Белинского – ул. Ванеева.,к ул. Полтавская,34,15,1142,22,11,11,1291.2,2%,4400,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Белинского – ул. Ванеева.,к ул. Генкиной,50,11,916,8,8,0,1079.4,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Ленина - ул. Космонавта Комарова,на ул. Гончарова,12,5,738,34,32,2,826.6,4%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Ленина - ул. Космонавта Комарова,на ул. Норильская,93,14,1885,67,60,7,2234.8,3%,6900,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Ленина - ул. Космонавта Комарова,ул. Дружбы,2,1,249,12,12,0,274,5%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Ленина - ул. Космонавта Комарова,на бульвар Заречный,77,19,1986,73,60,13,2320.4,3%,6900,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Баумана – ул. Памирская,на ул. Каширская,0,0,140,7,7,0,150.5,5%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Баумана – ул. Памирская,на пер. Вайгач,0,2,594,63,50,13,696.5,10%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Баумана – ул. Памирская,на ул. Матросская,19,1,259,16,12,4,334.2,5%,1200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Баумана – ул. Памирская,на ул. Композиторская,13,3,509,37,27,10,609.4,7%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+б-р Юбилейный – ул. Коминтерна,на ул. Линдовская,71,9,1263,73,66,7,1583.4,5%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+б-р Юбилейный – ул. Коминтерна,ул. Коминтерна,58,17,1861,80,69,11,2158.5,4%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+б-р Юбилейный – ул. Коминтерна,на б-в Юбилейный,1,4,564,21,20,1,605.2,4%,4400,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Красная Слобода –Нижне-Волжская набережная,на ул. Родионова,0,2,620,8,5,3,636.7,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Красная Слобода –Нижне-Волжская набережная,на Зеленский Съезд,6,3,1104,29,19,10,1153.6,3%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Красная Слобода –Нижне-Волжская набережная,на ул. Красная Слобода,0,3,782,23,13,10,827.3,3%,2800,https://admgor.nnov.ru/upload/getODA/document29877.html
+Ул. Ореховая – ул. Аркадия Гайдара - ул. Патриотов,на ул. Безводная,37,18,1013,86,48,38,1300,7%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Ул. Ореховая – ул. Аркадия Гайдара - ул. Патриотов,на пер. Тяблинский,29,11,327,34,29,5,434.8,8%,2400,https://admgor.nnov.ru/upload/getODA/document29877.html
+Ул. Ореховая – ул. Аркадия Гайдара - ул. Патриотов,на ул. Зои Космодемьянской,37,14,543,64,43,21,785.4,10%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Бекетова – ул. Ванеева,на ул. Маршала Рокоссовского,49,5,1251,23,20,3,1416.8,2%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Бекетова – ул. Ванеева,на просп. Гагарина,45,7,765,27,23,4,889.3,3%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Бекетова – ул. Ванеева,на ул. Надежды Сусловой,50,22,1388,27,22,5,1596.4,2%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Бекетова – ул. Ванеева,на ул. Вячеслава Шишкова,3,5,537,5,4,1,562,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Кирова - ул. Краснодонцев,на ул. Ватутина,9,9,829,33,31,2,916.5,4%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Кирова - ул. Краснодонцев,на ул. Комсомольская,10,3,823,12,10,2,863.4,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Кирова - ул. Краснодонцев,на ул. Школьная,41,7,537,28,26,2,693.6,5%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пр. Кирова - ул. Краснодонцев,на проспект Ильича,25,7,653,23,17,6,769.3,3%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Малая Покровская - Похвалинский съезд - ул. Маслякова,на ул. Ильинская*,0,0,0,0,0,0,0,0%,-,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Малая Покровская - Похвалинский съезд - ул. Маслякова,на ул. Малая Ямская,24,25,1490,21,21,0,1625.7,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Малая Покровская - Похвалинский съезд - ул. Маслякова,на ул. Чернышевского,1,0,68,0,0,0,70.2,0%,1800,https://admgor.nnov.ru/upload/getODA/document29877.html
+ул. Малая Покровская - Похвалинский съезд - ул. Маслякова,на Канавинский мост,29,31,1548,19,1,18,1732.7,1%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Сормовское ш. - ул. Куйбышева - Бурнаковскский пр-д,на ст. Варя,31,3,1283,57,55,2,1458.1,4%,4400,https://admgor.nnov.ru/upload/getODA/document29877.html
+Сормовское ш. - ул. Куйбышева - Бурнаковскский пр-д,на ул. Куйбышева,5,3,1256,137,103,34,1502.9,10%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Сормовское ш. - ул. Куйбышева - Бурнаковскский пр-д,на ТПУ Канавинский,32,5,1565,45,36,9,1729.5,3%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Сормовское ш. - ул. Куйбышева - Бурнаковскский пр-д,на ТЦ «Москва»,3,0,655,125,78,47,889.1,16%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Московское шоссе – ул. Кузбасская,на ул. Лесной городок,86,32,1712,264,190,74,2432,13%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+Московское шоссе – ул. Кузбасская,на пересечение ул. Рябцева – ш. Московское,107,58,2534,288,178,110,3845,10%,4400,https://admgor.nnov.ru/upload/getODA/document29877.html
+Московское шоссе – ул. Кузбасская,ул. Кузбасская,80,50,1746,175,142,33,2561,9%,6900,https://admgor.nnov.ru/upload/getODA/document29877.html
+Проспект Ленина – ул. Новикова Прибоя – ул. Переходникова,к ул. Аксакова,42,44,1602,323,136,187,2478,16%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+Проспект Ленина – ул. Новикова Прибоя – ул. Переходникова,к м. Двигатель Революции,71,4,1452,67,60,7,1733,4%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Проспект Ленина – ул. Новикова Прибоя – ул. Переходникова,на Мызинский Мост,49,49,1558,204,141,63,2135,11%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+Проспект Ленина – ул. Новикова Прибоя – ул. Переходникова,к м. Пролетарская,62,1,1046,4,3,1,2270,0%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+Проспект Ленина – ул. Новикова Прибоя – ул. Переходникова,на проспект Бусыгина,16,12,301,19,17,7,393,5%,4200,https://admgor.nnov.ru/upload/getODA/document29877.html
+пл. Лядова - ул. Большая Покровская,на ул. Ильинская,42,44,1602,323,136,187,2478,16%,4400,https://admgor.nnov.ru/upload/getODA/document29877.html
+пл. Лядова - ул. Большая Покровская,на ул. Крупская,71,4,1452,67,60,7,1733,4%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+пл. Лядова - ул. Большая Покровская,на ул. Ошарская,49,49,1558,204,141,63,2135,11%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+пл. Лядова - ул. Большая Покровская,на ул. Кулибина,62,1,1046,4,3,1,2270,0%,4400,https://admgor.nnov.ru/upload/getODA/document29877.html
+пл. Лядова - ул. Большая Покровская,на проспект Гагарина,16,12,301,19,17,7,393,5%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html
+пл. Лядова - ул. Большая Покровская,Окский съезд,42,44,1602,323,136,187,2478,16%,6600,https://admgor.nnov.ru/upload/getODA/document29877.html

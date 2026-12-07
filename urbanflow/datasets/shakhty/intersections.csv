@@ -1,0 +1,5 @@
+intersection_id,figure_label,street,crossing_m,to_next_m,cycle_s,webster_cycle_s
+A,А,Ионова,12,810,70,95
+B,Б,Ленина,9,171,75,33
+V,В,Советская,17,151,76,45
+G,Г,Шевченко,21,,57,38

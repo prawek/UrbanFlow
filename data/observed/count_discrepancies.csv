@@ -1,0 +1,14 @@
+city,survey_date,period_start,period_end,intersection_id,from_arm,to_arm,sum_by_class,total_printed,source_url
+Курган,2018-06-05,17:30,18:30,kurgan-09,2,3,470,469,https://xn--80afuomr.xn--p1ai/about/dep/drgh/bdd/10-2018/%D0%9A%D0%A1%D0%9E%D0%94%D0%94%20%D0%9A%D1%83%D1%80%D0%B3%D0%B0%D0%BD%201%20%D0%AD%D1%82%D0%B0%D0%BF.pdf#page=124
+Курган,2018-06-05,17:30,18:30,kurgan-09,3,1,211,210,https://xn--80afuomr.xn--p1ai/about/dep/drgh/bdd/10-2018/%D0%9A%D0%A1%D0%9E%D0%94%D0%94%20%D0%9A%D1%83%D1%80%D0%B3%D0%B0%D0%BD%201%20%D0%AD%D1%82%D0%B0%D0%BF.pdf#page=124
+Владивосток,2017-09-12,08:00,09:00,vladivostok-05,3,1,1389,1387,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1110
+Владивосток,2017-09-12,08:00,09:00,vladivostok-06,2,1,287,286,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1112
+Владивосток,2017-09-12,08:00,09:00,vladivostok-06,4,3,808,806,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1112
+Владивосток,2017-10-04,07:00,08:00,vladivostok-07,1,2,1275,1274,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1113
+Владивосток,2017-10-04,07:00,08:00,vladivostok-07,4,3,805,804,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1113
+Владивосток,2017-10-18,07:00,08:00,vladivostok-12,1,2,947,955,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1123
+Владивосток,2017-10-18,08:00,09:00,vladivostok-12,1,2,1238,1241,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1124
+Владивосток,2017-09-12,07:00,08:00,vladivostok-14,7,8,952,318,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1127
+Владивосток,2017-09-12,07:00,08:00,vladivostok-14,8,7,1929,642,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1127
+Владивосток,2017-09-12,07:00,08:00,vladivostok-18,1,2,254,0,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1134
+Владивосток,2017-09-12,07:00,08:00,vladivostok-18,2,1,289,0,https://base.garant.ru/48042000/de40175ab12d04d68f792b5b742a18fc/#block_1134
