@@ -1,11 +1,94 @@
 """Задание 7: три направления и согласованные светофоры принимающих участков."""
 
+from dataclasses import asdict
 from random import Random
 
-from ..common.road_network import RoadNetwork
-from ..common.data import Direction, validate_number
+from ..common.monitoring import CorridorResult
+from ..common.road_network import RoadSimulation
+from ..common.data import CorridorParticipant, Direction, validate_number
 from ..common.flows import prepare_arrivals, source
-from ..common.roads import CarArrival, IntersectionConfig, SegmentConfig
+from ..common.roads import CarArrival, Intersection, IntersectionConfig, SegmentConfig
+
+
+class CorridorNetwork(RoadSimulation):
+    """Разветвлённая сеть с очередями по направлениям и пешеходными фазами."""
+
+    def __init__(self, seed, config, *, exercise=None, release_blocked_until=None):
+        if config.incoming.capacity is not None:
+            raise ValueError("Вместимость входного участка не ограничена")
+        super().__init__(CorridorResult(exercise=exercise, seed=seed))
+        self.counts = {"car": 0, "pedestrian": 0}
+        self.intersections = []
+        self.by_name = {}
+        closures = release_blocked_until or {}
+
+        def build(intersection_config):
+            name = intersection_config.incoming.name
+            if name in self.by_name:
+                if self.by_name[name].config is intersection_config:
+                    return self.by_name[name]
+                raise ValueError("Имена участков должны различаться")
+            intersection = Intersection(
+                self.env, self.result, intersection_config,
+                rng=Random(seed + 2 + len(self.intersections)), finish=self.finish,
+                release_blocked_until=closures.get(name, 0),
+            )
+            self.by_name[name] = intersection
+            self.intersections.append(intersection)
+            for direction, receiver_config in intersection_config.outgoing.items():
+                intersection.outgoing[direction] = build(receiver_config)
+            return intersection
+
+        self.central = build(config)
+        if set(closures) - self.by_name.keys():
+            raise ValueError("Запрет задан для неизвестного перекрёстка")
+        for intersection in self.intersections:
+            intersection.start()
+            parameters = asdict(intersection.config.incoming)
+            parameters["phases"] = [list(phase) for phase in intersection.config.phases_duration]
+            parameters["car_phases"] = {
+                direction.value: phase for direction, phase in intersection.config.car_phases.items()
+            }
+            parameters["left_probability"] = intersection.config.left_probability
+            parameters["right_probability"] = intersection.config.right_probability
+            parameters["pedestrian_crossing_time"] = intersection.config.pedestrian_crossing_time
+            parameters["outgoing"] = {
+                direction.value: receiver.incoming.name
+                for direction, receiver in intersection.outgoing.items()
+            }
+            self.result.parameters.append(parameters)
+        self.result.closures = {
+            name: {"release_blocked_until": value} for name, value in closures.items()
+        }
+        self.road_segments = [intersection.incoming for intersection in self.intersections]
+
+    def prefill(self, intersection, count, *, entry_direction=None):
+        road = intersection.incoming
+        if (type(count) is not int or count < 0
+                or road.capacity is None or count > road.free_slots.level):
+            raise ValueError("Предзаполнение должно быть целым числом в пределах свободных мест")
+        for number in range(1, count + 1):
+            road.free_slots.get(1)
+            car = CorridorParticipant(
+                f"initial-{road.name}-{number}", "car", float(self.env.now),
+                entry_direction=entry_direction, is_initial=True,
+            )
+            self.register(car)
+            intersection.enter(car, at_stop=True)
+
+    def spawn_car(self, direction=None, *, at_stop=False):
+        self.counts["car"] += 1
+        car = CorridorParticipant(f"car-{self.counts['car']}", "car", float(self.env.now))
+        self.register(car)
+        self.central.enter(car, direction=direction, at_stop=at_stop)
+
+    def spawn_pedestrian(self):
+        self.counts["pedestrian"] += 1
+        pedestrian = CorridorParticipant(
+            f"pedestrian-{self.counts['pedestrian']}", "pedestrian", float(self.env.now), velocity=1.4,
+        )
+        self.register(pedestrian)
+        self.central.enqueue_pedestrian(pedestrian)
 
 
 CONFIG = IntersectionConfig(
@@ -61,7 +144,7 @@ def run(seed=42, *, config=CONFIG, horizon=600, car_rate=360, pedestrian_rate=18
     if left is None and (prefilled_left_count or left_release_blocked_until):
         raise ValueError("Для сценария затора нужен левый принимающий перекрёсток")
     closures = ({left.incoming.name: left_release_blocked_until} if left is not None else {})
-    network = RoadNetwork(seed, config, release_blocked_until=closures)
+    network = CorridorNetwork(seed, config, exercise=7, release_blocked_until=closures)
     if prefilled_left_count:
         network.prefill(network.central.outgoing[Direction.LEFT], prefilled_left_count,
                         entry_direction=Direction.LEFT)

@@ -11,7 +11,8 @@ from .monitoring import Event
 
 def display(result, show_log=False):
     summary = result.summary()
-    print(f"Exercise {result.exercise}: finished_at={result.finished_at:.6f} s")
+    title = f"Exercise {result.exercise}" if result.exercise is not None else "Simulation"
+    print(f"{title}: finished_at={result.finished_at:.6f} s")
     if show_log:
         for event in result.events:
             print(f"t={event.time:.6f} s | {event.actor} | {event.kind} | {event.action}")
@@ -25,6 +26,14 @@ def display(result, show_log=False):
     for direction, counts in summary.get("directions", {}).items():
         print(f"{direction}: generated={counts['generated']}, initial={counts['initial']}, "
               f"arrived={counts['arrived']}")
+    for source, counts in summary.get("sources", {}).items():
+        print(f"{source}: created={counts['created']}, arrived={counts['arrived']}")
+        if counts["mean_travel_time"] is not None:
+            print(f"  mean_travel_time={counts['mean_travel_time']:.6f} s, "
+                  f"mean_delay={counts['mean_delay']:.6f} s, "
+                  f"mean_external_wait={counts['mean_external_wait']:.6f} s")
+    if "sources" in summary:
+        print("Parameters: " + json.dumps(summary["parameters"], ensure_ascii=False))
 
 
 def write_csv(path, record_type, rows):
@@ -40,7 +49,7 @@ def write_csv(path, record_type, rows):
 
 def export(result, output, *, scenario=None):
     label = f"{result.exercise:02d}" if isinstance(result.exercise, int) else str(result.exercise)
-    destination = Path(output) / f"exercise{label}"
+    destination = Path(output) / (f"exercise{label}" if result.exercise is not None else "simulation")
     if scenario is not None:
         destination /= scenario
     destination.mkdir(parents=True, exist_ok=True)

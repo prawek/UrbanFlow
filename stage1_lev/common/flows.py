@@ -1,7 +1,22 @@
 """Случайные появления участников и проверка заданных расписаний"""
 
+from dataclasses import dataclass
+
 from .data import validate_number
 from .roads import CarArrival
+
+
+@dataclass(frozen=True)
+class SourceArrival:
+    """Момент появления (с) у указанного источника, до допуска в сеть."""
+
+    time: float
+    source: str
+
+    def __post_init__(self):
+        validate_number("Время появления", self.time, allow_zero=True)
+        if not isinstance(self.source, str) or not self.source:
+            raise ValueError("Нужно непустое имя источника")
 
 
 def _arrival_clock(env, rate_per_hour, horizon, rng):
@@ -35,10 +50,10 @@ def prepare_arrivals(arrivals):
 def source(env, rate, horizon, rng, arrivals, *, spawn):
     """Вызывает spawn для каждого появления, не ожидая завершения его поездки.
 
-    Расписание содержит времена или CarArrival; spawn получает запись расписания.
+    Расписание содержит времена или записи CarArrival / SourceArrival; spawn получает запись расписания.
     При arrivals=None моменты выбирает _arrival_clock, а spawn получает None.
     Явное расписание воспроизводится целиком; horizon ограничивает случайный поток.
-    Если упражнение ограничивает и расписание, оно отбирает записи до запуска source.
+    При необходимости вызывающий код заранее отбирает записи в нужном интервале.
     Завершение поездок ждёт сама модель.
     """
     if arrivals is None:
@@ -48,6 +63,6 @@ def source(env, rate, horizon, rng, arrivals, *, spawn):
                 spawn(None)
     else:
         for arrival in arrivals:
-            moment = arrival.time if isinstance(arrival, CarArrival) else arrival
+            moment = arrival.time if isinstance(arrival, (CarArrival, SourceArrival)) else arrival
             yield env.timeout(moment - env.now)
             spawn(arrival)

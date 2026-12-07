@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 import simpy
 
 from .data import Direction, validate_number
-from .signals import PhaseController
+from .network_config import ExitConfig
+from .signals import PhaseController, SignalController
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,11 @@ class SegmentConfig:
     capacity: int | None = None
     green_duration: float = 20
     red_duration: float = 10
+
+    @property
+    def travel_time(self):
+        """Время движения по участку до стоп-линии, с."""
+        return self.approach_length / self.speed
 
     def validate(self):
         if not self.name:
@@ -116,7 +122,7 @@ class RoadSegment:
 
     @property
     def travel_time(self):
-        return self.config.approach_length / self.config.speed
+        return self.config.travel_time
 
     @property
     def crossing_time(self):
@@ -130,7 +136,7 @@ class RoadSegment:
             participant.id, self.name, None, reserved_at=float(self.env.now),
         )
 
-    def enter(self, participant, direction):
+    def enter(self, participant, direction=None):
         participant.current_segment = self
         participant.reserved_segment = None
         participant.velocity = self.config.speed
@@ -140,7 +146,8 @@ class RoadSegment:
             visit = self.result.new_visit(participant.id, self.name, float(self.env.now))
             self.visits[participant.id] = visit
         visit.entered_at = float(self.env.now)
-        visit.direction = direction.value
+        if direction is not None:
+            visit.direction = direction.value
         self.record(participant, "entered")
         self.snapshot()
 
@@ -184,8 +191,10 @@ class RoadSegment:
 
     def snapshot(self):
         free = int(self.free_slots.level) if self.free_slots is not None else None
-        lengths = {f"{direction.value}_queue_len": len(self.queues[direction].items)
-                   if direction in self.queues else 0 for direction in Direction}
+        lengths = {}
+        if any(isinstance(lane, Direction) for lane in self.queues):
+            lengths = {f"{direction.value}_queue_len": len(self.queues[direction].items)
+                       if direction in self.queues else 0 for direction in Direction}
         return self.result.record_occupancy(
             self.env.now, self.name, self.capacity, len(self.occupied), free,
             sum(len(queue.items) for queue in self.queues.values()),
@@ -193,20 +202,90 @@ class RoadSegment:
         )
 
 
-class Intersection:
-    def __init__(self, env, result, config, *, rng, finish, release_blocked_until=0):
-        config.validate()
+class ControlledIntersection:
+    """Общие правила допуска автомобиля на регулируемый перекрёсток.
+
+    Базовый класс хранит светофор, время снятия запрета и Resource на один
+    автомобиль. reserve() ждёт зелёный, место на принимающем участке и захват
+    перекрёстка; после ожидания заново проверяет сигнал и остаток фазы.
+    При потере разрешения отменяет заявки и возвращает полученное место.
+    Пока машина ждёт место, перекрёсток остаётся свободным.
+
+    Наследники задают входящие дороги, схему очередей и передачу машины дальше.
+    """
+
+    def __init__(self, env, controller, release_blocked_until):
         validate_number("Время открытия перекрёстка", release_blocked_until, allow_zero=True)
         self.env = env
+        self.controller = controller
+        self.release_blocked_until = release_blocked_until
+        self.crossing = simpy.Resource(env, capacity=1)
+
+    def allows(self, phase, duration):
+        return (self.env.now >= self.release_blocked_until
+                and self.controller.allows(phase, duration))
+
+    def reserve(self, road, car, target, phase, duration):
+        """Возвращает захват перекрёстка; ожидание места не занимает его."""
+        while True:
+            if self.env.now < self.release_blocked_until:
+                yield self.env.timeout(self.release_blocked_until - self.env.now)
+                continue
+            if not self.allows(phase, duration):
+                yield self.controller.changed
+                continue
+
+            request = None
+            if target is not None and target.free_slots is not None:
+                request = target.free_slots.get(1)
+                target.snapshot()
+                wait_started = self.env.now
+                if not request.triggered:
+                    road.record(car, "capacity_wait")
+                yield request | self.controller.changed
+                road.visits[car.id].capacity_wait += self.env.now - wait_started
+                # get и смена сигнала могут сработать в один момент. Проверяем
+                # саму заявку и текущую фазу, а не только результат AnyOf.
+                if not request.triggered or not self.allows(phase, duration):
+                    if request.triggered:
+                        target.free_slots.put(1)
+                    else:
+                        request.cancel()
+                    target.snapshot()
+                    continue
+
+            lock = self.crossing.request()
+            yield lock | self.controller.changed
+            if not lock.triggered or not self.allows(phase, duration):
+                if lock.triggered:
+                    self.crossing.release(lock)
+                else:
+                    lock.cancel()
+                if request is not None:
+                    target.free_slots.put(1)
+                    target.snapshot()
+                continue
+
+            if target is not None:
+                car.reserved_segment = target
+                target.reserve_visit(car)
+                target.record(car, "reserved")
+                target.snapshot()
+            return lock
+
+
+class Intersection(ControlledIntersection):
+    def __init__(self, env, result, config, *, rng, finish, release_blocked_until=0):
+        config.validate()
         self.config = config
         self.rng = rng
         self.finish = finish
         self.incoming = RoadSegment(env, result, config.incoming, lanes=config.directions)
-        self.controller = PhaseController(
+        controller = PhaseController(
             env, result, f"traffic_light:{self.incoming.name}", config.phases_duration,
         )
+        super().__init__(env, controller, release_blocked_until)
         self.outgoing = {}
-        self.release_blocked_until = release_blocked_until
 
     def choose_direction(self, preferred=None):
         """Выбирает местный поворот один раз при входе; ожидание его не меняет."""
@@ -249,40 +328,7 @@ class Intersection:
         receiver = self.outgoing.get(direction)
         target = receiver.incoming if receiver is not None else None
         phase = self.config.car_phases[direction]
-        while True:
-            if self.env.now < self.release_blocked_until:
-                yield self.env.timeout(self.release_blocked_until - self.env.now)
-                continue
-            if not self.controller.allows(phase, road.crossing_time):
-                yield self.controller.changed
-                continue
-            if target is None:
-                return
-            if target.free_slots is None:
-                car.reserved_segment = target
-                target.reserve_visit(car)
-                target.record(car, "reserved")
-                return
-            request = target.free_slots.get(1)
-            target.snapshot()
-            wait_started = self.env.now
-            if not request.triggered:
-                road.record(car, "capacity_wait")
-            yield request | self.controller.changed
-            road.visits[car.id].capacity_wait += self.env.now - wait_started
-            # get и changed могут сработать одновременно: проверяем саму заявку
-            # и фактическую фазу, а не только события, попавшие в AnyOf.
-            if request.triggered and self.controller.allows(phase, road.crossing_time):
-                car.reserved_segment = target
-                target.reserve_visit(car)
-                target.record(car, "reserved")
-                target.snapshot()
-                return
-            if request.triggered:
-                target.free_slots.put(1)
-            else:
-                request.cancel()
-            target.snapshot()
+        return (yield from self.reserve(road, car, target, phase, road.crossing_time))
 
     def serve_cars(self, direction):
         road = self.incoming
@@ -291,8 +337,8 @@ class Intersection:
             while not queue.items:
                 yield road.arrived[direction]
             car = queue.items[0]
-            yield from self.reserve_receiver(car, direction)
-            yield queue.get()
+            lock = yield from self.reserve_receiver(car, direction)
+            queue.get()
             road.begin_crossing(car)
             yield self.env.timeout(road.crossing_time)
             road.finish_crossing(car)
@@ -301,6 +347,7 @@ class Intersection:
                 self.finish(car)
             else:
                 receiver.enter(car)
+            self.crossing.release(lock)
 
     def serve_pedestrians(self):
         road = self.incoming
@@ -330,3 +377,55 @@ class Intersection:
             self.env.process(self.serve_cars(direction))
         if any(phase == "pedestrian" for phase, _ in self.config.phases_duration):
             self.env.process(self.serve_pedestrians())
+
+
+class NetworkIntersection(ControlledIntersection):
+    """Перекрёсток сети с отдельным входящим RoadSegment для каждого подхода.
+
+    ControlledIntersection отвечает за допуск и резервирование. Этот класс
+    принимает входящие дороги и запускает местный светофор
+    и процесс обслуживания каждого подхода. На подходе одна inbound FIFO-очередь:
+    все повороты стоят вместе, свободный поворот не обгоняет заблокированную голову.
+
+    Сеть определяет следующий участок или выход до ожидания допуска.
+    После допуска машина проезжает перекрёсток за время из JunctionConfig.
+    Только после полного проезда освобождается исходный участок; машина
+    передаётся на зарезервированный следующий либо завершает путь через finish.
+    """
+
+    def __init__(self, env, result, config, approaches, *, finish, destination, release_blocked_until=0):
+        super().__init__(env, SignalController(env, result, config), release_blocked_until)
+        self.config = config
+        self.finish = finish
+        self.destination = destination
+        self.approaches = approaches
+
+    def serve_cars(self, approach):
+        road = self.approaches[approach]
+        duration = self.config.travel_time
+        queue = road.queues["inbound"]
+        while True:
+            while not queue.items:
+                yield road.arrived["inbound"]
+            car = queue.items[0]
+            destination = self.destination(car, road)
+            target = None if isinstance(destination, ExitConfig) else destination
+            lock = yield from self.reserve(road, car, target, approach, duration)
+            queue.get()
+            visit = road.visits[car.id]
+            visit.intersection = self.config.name
+            visit.approach = approach
+            road.begin_crossing(car)
+            yield self.env.timeout(duration)
+            road.finish_crossing(car)
+            if target is None:
+                self.finish(car, destination)
+            else:
+                target.enter(car)
+                self.env.process(target.approach(car, "inbound"))
+            self.crossing.release(lock)
+
+    def start(self):
+        self.env.process(self.controller.run())
+        for approach in self.approaches:
+            self.env.process(self.serve_cars(approach))

@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from enum import Enum
 from math import isfinite
+from random import Random
 
 
 def validate_number(name: str, value: float, *, allow_zero: bool = False) -> None:
@@ -76,3 +77,29 @@ class CorridorParticipant(RoadParticipant):
     is_initial: bool = False
     reserved_segment: object | None = field(default=None, repr=False, compare=False,
                                            metadata={"export": False})
+
+
+@dataclass
+class NetworkVehicle(RoadParticipant):
+    """Автомобиль с учётом внешнего ожидания и местного выбора манёвров."""
+
+    # Имя создавшего машину источника, сохраняется после выхода
+    # и используется для расчёта полного времени по каждому входящему потоку.
+    source: str = ""
+    admitted_at: float | None = None
+    # Имя фактического выхода из сети.
+    # До завершения поездки пусто, время выхода хранится в arrived_at.
+    exit: str = ""
+    free_flow_time: float = 0.0
+    reserved_segment: object | None = field(default=None, repr=False, compare=False,
+                                           metadata={"export": False})
+    movement_rng: Random | None = field(default=None, repr=False, compare=False,
+                                        metadata={"export": False})
+
+    @property
+    def external_wait(self):
+        return self.admitted_at - self.appeared_at if self.admitted_at is not None else None
+
+    @property
+    def delay(self):
+        return self.travel_time - self.free_flow_time if self.arrived_at is not None else None
