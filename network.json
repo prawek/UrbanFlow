@@ -1,0 +1,1678 @@
+{
+  "horizon_s": 3600,
+  "movement_seed": 0,
+  "crossings": [],
+  "segments": [
+    {
+      "name": "A/s1",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "A/s1",
+      "downstream": "A",
+      "downstream_side": "s1",
+      "road_name": "улица Ионова",
+      "lanes": 2,
+      "lanes_source": "phase_diagram_estimate",
+      "osm_ways": [
+        {
+          "id": 66040350,
+          "reverse": true,
+          "oneway": false,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.2298831,
+          47.7133166
+        ],
+        [
+          40.230765,
+          47.7128256
+        ],
+        [
+          40.2309123,
+          47.7127436
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    },
+    {
+      "name": "A/s2",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "A/s2",
+      "downstream": "A",
+      "downstream_side": "s2",
+      "road_name": "улица Ионова",
+      "lanes": 2,
+      "lanes_source": "phase_diagram_estimate",
+      "osm_ways": [
+        {
+          "id": 130794446,
+          "reverse": true,
+          "oneway": false,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100,
+      "geometry": [
+        [
+          40.2319739,
+          47.7121982
+        ],
+        [
+          40.2309123,
+          47.7127436
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    },
+    {
+      "name": "A/next",
+      "approach_length": 810.0,
+      "speed": 11.11111111111111,
+      "capacity": 216,
+      "upstream": "B",
+      "downstream": "A",
+      "downstream_side": "next",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm_equal_split",
+      "osm_ways": [
+        {
+          "id": 84085598,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        },
+        {
+          "id": 84724494,
+          "reverse": false,
+          "oneway": false,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 822.35,
+      "geometry": [
+        [
+          40.2243332,
+          47.7068432
+        ],
+        [
+          40.2244746,
+          47.7069307
+        ],
+        [
+          40.2252432,
+          47.7076028
+        ],
+        [
+          40.2254099,
+          47.707752
+        ],
+        [
+          40.2263967,
+          47.7086233
+        ],
+        [
+          40.2275424,
+          47.7096478
+        ],
+        [
+          40.2275674,
+          47.7097626
+        ],
+        [
+          40.2285304,
+          47.7105971
+        ],
+        [
+          40.229825,
+          47.7117391
+        ],
+        [
+          40.2309123,
+          47.7127436
+        ]
+      ],
+      "free_flow_time_s": 72.9,
+      "upstream_type": "junction"
+    },
+    {
+      "name": "B/prev",
+      "approach_length": 810.0,
+      "speed": 11.11111111111111,
+      "capacity": 216,
+      "upstream": "A",
+      "downstream": "B",
+      "downstream_side": "prev",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 84724494,
+          "reverse": true,
+          "oneway": false,
+          "lanes": 2
+        },
+        {
+          "id": 84085600,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        },
+        {
+          "id": 84085624,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 821.26,
+      "geometry": [
+        [
+          40.2309123,
+          47.7127436
+        ],
+        [
+          40.229825,
+          47.7117391
+        ],
+        [
+          40.2285304,
+          47.7105971
+        ],
+        [
+          40.2275674,
+          47.7097626
+        ],
+        [
+          40.2274256,
+          47.709717
+        ],
+        [
+          40.2262685,
+          47.7086887
+        ],
+        [
+          40.2251228,
+          47.7076627
+        ],
+        [
+          40.2243741,
+          47.706986
+        ],
+        [
+          40.2242288,
+          47.7069078
+        ]
+      ],
+      "free_flow_time_s": 72.9,
+      "upstream_type": "junction"
+    },
+    {
+      "name": "B/next",
+      "approach_length": 171.0,
+      "speed": 12,
+      "capacity": 45,
+      "upstream": "V",
+      "downstream": "B",
+      "downstream_side": "next",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 84085598,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 176.05,
+      "geometry": [
+        [
+          40.2227111,
+          47.705411
+        ],
+        [
+          40.2227829,
+          47.7054745
+        ],
+        [
+          40.2235833,
+          47.7061871
+        ],
+        [
+          40.2240722,
+          47.7066265
+        ],
+        [
+          40.2241275,
+          47.7066745
+        ]
+      ],
+      "free_flow_time_s": 14.25,
+      "upstream_type": "junction"
+    },
+    {
+      "name": "B/s1",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "B/s1",
+      "downstream": "B",
+      "downstream_side": "s1",
+      "road_name": "улица Ленина",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 66040361,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.2229434,
+          47.7072814
+        ],
+        [
+          40.2238793,
+          47.7068027
+        ],
+        [
+          40.2240053,
+          47.7067364
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    },
+    {
+      "name": "B/s2",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "B/s2",
+      "downstream": "B",
+      "downstream_side": "s2",
+      "road_name": "улица Ленина",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 130794380,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.225391,
+          47.7062956
+        ],
+        [
+          40.2244693,
+          47.706758
+        ],
+        [
+          40.2243332,
+          47.7068432
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    },
+    {
+      "name": "V/prev",
+      "approach_length": 171.0,
+      "speed": 12,
+      "capacity": 45,
+      "upstream": "B",
+      "downstream": "V",
+      "downstream_side": "prev",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 84085624,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 176.57,
+      "geometry": [
+        [
+          40.2240053,
+          47.7067364
+        ],
+        [
+          40.2239359,
+          47.7066842
+        ],
+        [
+          40.22266,
+          47.7055281
+        ],
+        [
+          40.2225962,
+          47.7054638
+        ]
+      ],
+      "free_flow_time_s": 14.25,
+      "upstream_type": "junction"
+    },
+    {
+      "name": "V/next",
+      "approach_length": 151.0,
+      "speed": 12,
+      "capacity": 40,
+      "upstream": "G",
+      "downstream": "V",
+      "downstream_side": "next",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 84085622,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 172.42,
+      "geometry": [
+        [
+          40.2212764,
+          47.7041018
+        ],
+        [
+          40.2213947,
+          47.7042093
+        ],
+        [
+          40.2225645,
+          47.7052736
+        ],
+        [
+          40.2226424,
+          47.7053499
+        ]
+      ],
+      "free_flow_time_s": 12.583333333333334,
+      "upstream_type": "junction"
+    },
+    {
+      "name": "V/s1",
+      "approach_length": 100,
+      "speed": 11.11111111111111,
+      "capacity": 28,
+      "upstream": "V/s1",
+      "downstream": "V",
+      "downstream_side": "s1",
+      "road_name": "Советская улица",
+      "lanes": 3,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 378718412,
+          "reverse": true,
+          "oneway": false,
+          "lanes": 2
+        },
+        {
+          "id": 98820495,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 3
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.221497,
+          47.7059516
+        ],
+        [
+          40.2224763,
+          47.7054854
+        ],
+        [
+          40.2225326,
+          47.7054021
+        ]
+      ],
+      "free_flow_time_s": 9.0,
+      "upstream_type": "source"
+    },
+    {
+      "name": "V/s2",
+      "approach_length": 100,
+      "speed": 11.11111111111111,
+      "capacity": 40,
+      "upstream": "V/s2",
+      "downstream": "V",
+      "downstream_side": "s2",
+      "road_name": "Советская улица",
+      "lanes": 3,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 378718425,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 3
+        }
+      ],
+      "turn_lanes": "left|through|through;right",
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.2237959,
+          47.7048869
+        ],
+        [
+          40.2228178,
+          47.7053586
+        ],
+        [
+          40.2227111,
+          47.705411
+        ]
+      ],
+      "free_flow_time_s": 9.0,
+      "upstream_type": "source"
+    },
+    {
+      "name": "G/prev",
+      "approach_length": 151.0,
+      "speed": 12,
+      "capacity": 40,
+      "upstream": "V",
+      "downstream": "G",
+      "downstream_side": "prev",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 378718415,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 174.72,
+      "geometry": [
+        [
+          40.2225326,
+          47.7054021
+        ],
+        [
+          40.2224507,
+          47.7053312
+        ],
+        [
+          40.2222609,
+          47.7051581
+        ],
+        [
+          40.2212762,
+          47.7042599
+        ],
+        [
+          40.2211408,
+          47.7041411
+        ]
+      ],
+      "free_flow_time_s": 12.583333333333334,
+      "upstream_type": "junction"
+    },
+    {
+      "name": "G/next",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "G/next",
+      "downstream": "G",
+      "downstream_side": "next",
+      "road_name": "Комиссаровский переулок",
+      "lanes": 2,
+      "lanes_source": "osm",
+      "osm_ways": [
+        {
+          "id": 84085622,
+          "reverse": false,
+          "oneway": true,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.2204647,
+          47.7033878
+        ],
+        [
+          40.2211727,
+          47.7040106
+        ],
+        [
+          40.2212764,
+          47.7041018
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    },
+    {
+      "name": "G/s1",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "G/s1",
+      "downstream": "G",
+      "downstream_side": "s1",
+      "road_name": "улица Шевченко",
+      "lanes": 2,
+      "lanes_source": "phase_diagram_estimate",
+      "osm_ways": [
+        {
+          "id": 84085611,
+          "reverse": false,
+          "oneway": false,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.2200402,
+          47.7046501
+        ],
+        [
+          40.2209908,
+          47.70421
+        ],
+        [
+          40.2211408,
+          47.7041411
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    },
+    {
+      "name": "G/s2",
+      "approach_length": 100,
+      "speed": 12,
+      "capacity": 26,
+      "upstream": "G/s2",
+      "downstream": "G",
+      "downstream_side": "s2",
+      "road_name": "улица Шевченко",
+      "lanes": 2,
+      "lanes_source": "phase_diagram_estimate",
+      "osm_ways": [
+        {
+          "id": 355926372,
+          "reverse": false,
+          "oneway": false,
+          "lanes": 2
+        }
+      ],
+      "turn_lanes": null,
+      "osm_length_m": 100.0,
+      "geometry": [
+        [
+          40.222426,
+          47.7036596
+        ],
+        [
+          40.2214167,
+          47.7040884
+        ],
+        [
+          40.2212764,
+          47.7041018
+        ]
+      ],
+      "free_flow_time_s": 8.333333333333334,
+      "upstream_type": "source"
+    }
+  ],
+  "intersections": [
+    {
+      "name": "A",
+      "length": 12.0,
+      "speed": 10,
+      "phases": [
+        [
+          "s1",
+          18.94125
+        ],
+        [
+          "s2",
+          25.99625
+        ],
+        [
+          "next",
+          25.062500000000004
+        ]
+      ],
+      "initial_phase": 0,
+      "initial_elapsed": 0,
+      "non_vehicle_phases": [],
+      "approaches": {
+        "s1": "A/s1",
+        "s2": "A/s2",
+        "next": "A/next"
+      },
+      "exits": [
+        "exit/A/s1",
+        "exit/A/s2"
+      ],
+      "street": "улица Ионова",
+      "osm_nodes": [
+        472726986
+      ],
+      "coordinates": [
+        40.2309123,
+        47.7127436
+      ],
+      "has_traffic_signal": true,
+      "departures": {
+        "next": "B/prev",
+        "s2": "exit/A/s2",
+        "s1": "exit/A/s1"
+      }
+    },
+    {
+      "name": "B",
+      "length": 9.0,
+      "speed": 10,
+      "phases": [
+        [
+          "prev",
+          21.11318681318681
+        ],
+        [
+          "next",
+          26.568131868131868
+        ],
+        [
+          "s1",
+          13.603296703296705
+        ],
+        [
+          "s2",
+          13.715384615384616
+        ]
+      ],
+      "initial_phase": 0,
+      "initial_elapsed": 0,
+      "non_vehicle_phases": [],
+      "approaches": {
+        "prev": "B/prev",
+        "next": "B/next",
+        "s1": "B/s1",
+        "s2": "B/s2"
+      },
+      "exits": [
+        "exit/B/s1",
+        "exit/B/s2"
+      ],
+      "street": "улица Ленина",
+      "osm_nodes": [
+        802014153,
+        802014989,
+        978214479,
+        978214480
+      ],
+      "coordinates": [
+        40.2241737,
+        47.7067905
+      ],
+      "has_traffic_signal": true,
+      "departures": {
+        "next": "V/prev",
+        "s2": "exit/B/s2",
+        "prev": "A/next",
+        "s1": "exit/B/s1"
+      }
+    },
+    {
+      "name": "V",
+      "length": 17.0,
+      "speed": 10,
+      "phases": [
+        [
+          "prev",
+          17.013662604233485
+        ],
+        [
+          "next",
+          20.342719692110325
+        ],
+        [
+          "s1",
+          14.10628608082104
+        ],
+        [
+          "s2",
+          24.53733162283515
+        ]
+      ],
+      "initial_phase": 0,
+      "initial_elapsed": 0,
+      "non_vehicle_phases": [],
+      "approaches": {
+        "prev": "V/prev",
+        "next": "V/next",
+        "s1": "V/s1",
+        "s2": "V/s2"
+      },
+      "exits": [
+        "exit/V/s1",
+        "exit/V/s2"
+      ],
+      "street": "Советская улица",
+      "osm_nodes": [
+        1063985324,
+        1063985373,
+        2587325388,
+        3821318037
+      ],
+      "coordinates": [
+        40.2226206,
+        47.7054067
+      ],
+      "has_traffic_signal": true,
+      "departures": {
+        "next": "G/prev",
+        "s2": "exit/V/s2",
+        "prev": "B/next",
+        "s1": "exit/V/s1"
+      }
+    },
+    {
+      "name": "G",
+      "length": 21.0,
+      "speed": 10,
+      "phases": [
+        [
+          "prev",
+          25.35495699411499
+        ],
+        [
+          "next",
+          22.27483023992757
+        ],
+        [
+          "s1",
+          6.434178361249435
+        ],
+        [
+          "s2",
+          2.9360344047080127
+        ]
+      ],
+      "initial_phase": 0,
+      "initial_elapsed": 0,
+      "non_vehicle_phases": [],
+      "approaches": {
+        "prev": "G/prev",
+        "next": "G/next",
+        "s1": "G/s1",
+        "s2": "G/s2"
+      },
+      "exits": [
+        "exit/G/next",
+        "exit/G/s1",
+        "exit/G/s2"
+      ],
+      "street": "улица Шевченко",
+      "osm_nodes": [
+        802012514,
+        978214476
+      ],
+      "coordinates": [
+        40.2212086,
+        47.7041215
+      ],
+      "has_traffic_signal": true,
+      "departures": {
+        "next": "exit/G/next",
+        "s2": "exit/G/s2",
+        "prev": "V/next",
+        "s1": "exit/G/s1"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "name": "A/s1",
+      "rate": 513.0,
+      "seed": 1,
+      "segment": "A/s1"
+    },
+    {
+      "name": "A/s2",
+      "rate": 717.0,
+      "seed": 2,
+      "segment": "A/s2"
+    },
+    {
+      "name": "B/s1",
+      "rate": 340.0,
+      "seed": 3,
+      "segment": "B/s1"
+    },
+    {
+      "name": "B/s2",
+      "rate": 343.0,
+      "seed": 4,
+      "segment": "B/s2"
+    },
+    {
+      "name": "V/s1",
+      "rate": 559.0,
+      "seed": 5,
+      "segment": "V/s1"
+    },
+    {
+      "name": "V/s2",
+      "rate": 1029.0,
+      "seed": 6,
+      "segment": "V/s2"
+    },
+    {
+      "name": "G/next",
+      "rate": 917.0,
+      "seed": 7,
+      "segment": "G/next"
+    },
+    {
+      "name": "G/s1",
+      "rate": 197.0,
+      "seed": 8,
+      "segment": "G/s1"
+    },
+    {
+      "name": "G/s2",
+      "rate": 38.0,
+      "seed": 9,
+      "segment": "G/s2"
+    }
+  ],
+  "movements": [
+    {
+      "incoming": "A/s1",
+      "target": "B/prev",
+      "target_type": "segment",
+      "probability": 0.4834307992202729,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "right",
+      "survey_direction": 1
+    },
+    {
+      "incoming": "A/s1",
+      "target": "exit/A/s2",
+      "target_type": "exit",
+      "probability": 0.5165692007797271,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "through",
+      "survey_direction": 2
+    },
+    {
+      "incoming": "A/s2",
+      "target": "exit/A/s1",
+      "target_type": "exit",
+      "probability": 0.5983263598326359,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "through",
+      "survey_direction": 3
+    },
+    {
+      "incoming": "A/s2",
+      "target": "B/prev",
+      "target_type": "segment",
+      "probability": 0.401673640167364,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "left",
+      "survey_direction": 4
+    },
+    {
+      "incoming": "A/next",
+      "target": "exit/A/s2",
+      "target_type": "exit",
+      "probability": 0.5130434782608696,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "right",
+      "survey_direction": 5
+    },
+    {
+      "incoming": "A/next",
+      "target": "exit/A/s1",
+      "target_type": "exit",
+      "probability": 0.48695652173913045,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "left",
+      "survey_direction": 6
+    },
+    {
+      "incoming": "B/s1",
+      "target": "V/prev",
+      "target_type": "segment",
+      "probability": 0.34411764705882353,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "right",
+      "survey_direction": 1
+    },
+    {
+      "incoming": "B/s1",
+      "target": "exit/B/s2",
+      "target_type": "exit",
+      "probability": 0.40588235294117647,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "through",
+      "survey_direction": 2
+    },
+    {
+      "incoming": "B/s1",
+      "target": "A/next",
+      "target_type": "segment",
+      "probability": 0.25,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "left",
+      "survey_direction": 3
+    },
+    {
+      "incoming": "B/prev",
+      "target": "exit/B/s1",
+      "target_type": "exit",
+      "probability": 0.09242144177449169,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "right",
+      "survey_direction": 4
+    },
+    {
+      "incoming": "B/prev",
+      "target": "V/prev",
+      "target_type": "segment",
+      "probability": 0.6192236598890942,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "through",
+      "survey_direction": 5
+    },
+    {
+      "incoming": "B/prev",
+      "target": "exit/B/s2",
+      "target_type": "exit",
+      "probability": 0.28835489833641403,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "left",
+      "survey_direction": 6
+    },
+    {
+      "incoming": "B/s2",
+      "target": "A/next",
+      "target_type": "segment",
+      "probability": 0.48104956268221577,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "right",
+      "survey_direction": 7
+    },
+    {
+      "incoming": "B/s2",
+      "target": "exit/B/s1",
+      "target_type": "exit",
+      "probability": 0.4314868804664723,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "through",
+      "survey_direction": 8
+    },
+    {
+      "incoming": "B/s2",
+      "target": "V/prev",
+      "target_type": "segment",
+      "probability": 0.08746355685131195,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "left",
+      "survey_direction": 9
+    },
+    {
+      "incoming": "B/next",
+      "target": "exit/B/s2",
+      "target_type": "exit",
+      "probability": 0.10771470160116449,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "right",
+      "survey_direction": 10
+    },
+    {
+      "incoming": "B/next",
+      "target": "A/next",
+      "target_type": "segment",
+      "probability": 0.6768558951965066,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "through",
+      "survey_direction": 11
+    },
+    {
+      "incoming": "B/next",
+      "target": "exit/B/s1",
+      "target_type": "exit",
+      "probability": 0.21542940320232898,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "left",
+      "survey_direction": 12
+    },
+    {
+      "incoming": "V/s1",
+      "target": "G/prev",
+      "target_type": "segment",
+      "probability": 0.24865831842576028,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "right",
+      "survey_direction": 1
+    },
+    {
+      "incoming": "V/s1",
+      "target": "exit/V/s2",
+      "target_type": "exit",
+      "probability": 0.5491949910554562,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "through",
+      "survey_direction": 2
+    },
+    {
+      "incoming": "V/s1",
+      "target": "B/next",
+      "target_type": "segment",
+      "probability": 0.20214669051878353,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "left",
+      "survey_direction": 3
+    },
+    {
+      "incoming": "V/prev",
+      "target": "exit/V/s1",
+      "target_type": "exit",
+      "probability": 0.1463768115942029,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "right",
+      "survey_direction": 4
+    },
+    {
+      "incoming": "V/prev",
+      "target": "G/prev",
+      "target_type": "segment",
+      "probability": 0.8173913043478261,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "through",
+      "survey_direction": 5
+    },
+    {
+      "incoming": "V/prev",
+      "target": "exit/V/s2",
+      "target_type": "exit",
+      "probability": 0.036231884057971016,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "left",
+      "survey_direction": 6
+    },
+    {
+      "incoming": "V/s2",
+      "target": "B/next",
+      "target_type": "segment",
+      "probability": 0.08551992225461613,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "right",
+      "survey_direction": 7,
+      "lane_group": [
+        3
+      ]
+    },
+    {
+      "incoming": "V/s2",
+      "target": "exit/V/s1",
+      "target_type": "exit",
+      "probability": 0.5413022351797862,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "through",
+      "survey_direction": 8,
+      "lane_group": [
+        2,
+        3
+      ]
+    },
+    {
+      "incoming": "V/s2",
+      "target": "G/prev",
+      "target_type": "segment",
+      "probability": 0.37317784256559766,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "left",
+      "survey_direction": 9,
+      "lane_group": [
+        1
+      ]
+    },
+    {
+      "incoming": "V/next",
+      "target": "exit/V/s2",
+      "target_type": "exit",
+      "probability": 0.2511904761904762,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "right",
+      "survey_direction": 10
+    },
+    {
+      "incoming": "V/next",
+      "target": "B/next",
+      "target_type": "segment",
+      "probability": 0.6142857142857143,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "through",
+      "survey_direction": 11
+    },
+    {
+      "incoming": "V/next",
+      "target": "exit/V/s1",
+      "target_type": "exit",
+      "probability": 0.13452380952380952,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "left",
+      "survey_direction": 12
+    },
+    {
+      "incoming": "G/s1",
+      "target": "exit/G/next",
+      "target_type": "exit",
+      "probability": 0.2182741116751269,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "right",
+      "survey_direction": 1
+    },
+    {
+      "incoming": "G/s1",
+      "target": "exit/G/s2",
+      "target_type": "exit",
+      "probability": 0.02030456852791878,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "through",
+      "survey_direction": 2
+    },
+    {
+      "incoming": "G/s1",
+      "target": "V/next",
+      "target_type": "segment",
+      "probability": 0.7614213197969543,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "left",
+      "survey_direction": 3
+    },
+    {
+      "incoming": "G/prev",
+      "target": "exit/G/s1",
+      "target_type": "exit",
+      "probability": 0.1400189214758751,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "right",
+      "survey_direction": 4
+    },
+    {
+      "incoming": "G/prev",
+      "target": "exit/G/next",
+      "target_type": "exit",
+      "probability": 0.8334910122989593,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "through",
+      "survey_direction": 5
+    },
+    {
+      "incoming": "G/prev",
+      "target": "exit/G/s2",
+      "target_type": "exit",
+      "probability": 0.026490066225165563,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "left",
+      "survey_direction": 6
+    },
+    {
+      "incoming": "G/s2",
+      "target": "V/next",
+      "target_type": "segment",
+      "probability": 0.34210526315789475,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "right",
+      "survey_direction": 7
+    },
+    {
+      "incoming": "G/s2",
+      "target": "exit/G/s1",
+      "target_type": "exit",
+      "probability": 0.21052631578947367,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "through",
+      "survey_direction": 8
+    },
+    {
+      "incoming": "G/s2",
+      "target": "exit/G/next",
+      "target_type": "exit",
+      "probability": 0.4473684210526316,
+      "saturation_vph": 1800,
+      "to_arm": "next",
+      "type": "left",
+      "survey_direction": 9
+    },
+    {
+      "incoming": "G/next",
+      "target": "exit/G/s2",
+      "target_type": "exit",
+      "probability": 0.018538713195201745,
+      "saturation_vph": 1800,
+      "to_arm": "s2",
+      "type": "right",
+      "survey_direction": 10
+    },
+    {
+      "incoming": "G/next",
+      "target": "V/next",
+      "target_type": "segment",
+      "probability": 0.8931297709923665,
+      "saturation_vph": 1800,
+      "to_arm": "prev",
+      "type": "through",
+      "survey_direction": 11
+    },
+    {
+      "incoming": "G/next",
+      "target": "exit/G/s1",
+      "target_type": "exit",
+      "probability": 0.08833151581243184,
+      "saturation_vph": 1800,
+      "to_arm": "s1",
+      "type": "left",
+      "survey_direction": 12
+    }
+  ],
+  "format": "urbanflow.network.v1",
+  "crs": "OGC:CRS84",
+  "space_per_vehicle_m": 7.5,
+  "osm": {
+    "as_of": "2016-12-01T00:00:00Z",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+    "license": "https://www.openstreetmap.org/copyright"
+  },
+  "outside_restrictions": [
+    5638006,
+    6476564,
+    6476565,
+    5822202
+  ],
+  "pedestrian_crossings": [
+    {
+      "junction": "A",
+      "osm_node": 3896461075,
+      "coordinates": [
+        40.230765,
+        47.7128256
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662238,
+      "coordinates": [
+        40.2244693,
+        47.706758
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662239,
+      "coordinates": [
+        40.2242989,
+        47.7065862
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662240,
+      "coordinates": [
+        40.2240983,
+        47.7069793
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662241,
+      "coordinates": [
+        40.2238793,
+        47.7068027
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662242,
+      "coordinates": [
+        40.2240722,
+        47.7066265
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662243,
+      "coordinates": [
+        40.2239359,
+        47.7066842
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662244,
+      "coordinates": [
+        40.2244746,
+        47.7069307
+      ]
+    },
+    {
+      "junction": "B",
+      "osm_node": 3837662245,
+      "coordinates": [
+        40.2243741,
+        47.706986
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3821318038,
+      "coordinates": [
+        40.2224763,
+        47.7054854
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3833197036,
+      "coordinates": [
+        40.2227829,
+        47.7054745
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3833197037,
+      "coordinates": [
+        40.22266,
+        47.7055281
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3833197038,
+      "coordinates": [
+        40.2228178,
+        47.7053586
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3833197039,
+      "coordinates": [
+        40.2227567,
+        47.7052929
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3833197040,
+      "coordinates": [
+        40.2225645,
+        47.7052736
+      ]
+    },
+    {
+      "junction": "V",
+      "osm_node": 3833197041,
+      "coordinates": [
+        40.2224507,
+        47.7053312
+      ]
+    },
+    {
+      "junction": "G",
+      "osm_node": 3896460811,
+      "coordinates": [
+        40.2211727,
+        47.7040106
+      ]
+    },
+    {
+      "junction": "G",
+      "osm_node": 3896460812,
+      "coordinates": [
+        40.2210566,
+        47.7040653
+      ]
+    },
+    {
+      "junction": "G",
+      "osm_node": 3896460814,
+      "coordinates": [
+        40.2214167,
+        47.7040884
+      ]
+    },
+    {
+      "junction": "G",
+      "osm_node": 3896460816,
+      "coordinates": [
+        40.2213947,
+        47.7042093
+      ]
+    },
+    {
+      "junction": "G",
+      "osm_node": 3896460817,
+      "coordinates": [
+        40.2209908,
+        47.70421
+      ]
+    },
+    {
+      "junction": "G",
+      "osm_node": 3896460818,
+      "coordinates": [
+        40.2212762,
+        47.7042599
+      ]
+    }
+  ],
+  "exits": [
+    {
+      "name": "exit/A/s1",
+      "junction": "A",
+      "osm_way": 66040350
+    },
+    {
+      "name": "exit/A/s2",
+      "junction": "A",
+      "osm_way": 130794446
+    },
+    {
+      "name": "exit/B/s1",
+      "junction": "B",
+      "osm_way": 66040001
+    },
+    {
+      "name": "exit/B/s2",
+      "junction": "B",
+      "osm_way": 84085630
+    },
+    {
+      "name": "exit/V/s1",
+      "junction": "V",
+      "osm_way": 404609805
+    },
+    {
+      "name": "exit/V/s2",
+      "junction": "V",
+      "osm_way": 98820495
+    },
+    {
+      "name": "exit/G/next",
+      "junction": "G",
+      "osm_way": 84085616
+    },
+    {
+      "name": "exit/G/s1",
+      "junction": "G",
+      "osm_way": 84085611
+    },
+    {
+      "name": "exit/G/s2",
+      "junction": "G",
+      "osm_way": 355926372
+    }
+  ],
+  "survey": {
+    "period": [
+      "09:00",
+      "10:00"
+    ],
+    "cycles": "existing",
+    "phase_split": "modelled",
+    "arm_mapping": "survey_figures",
+    "discrepancies": [
+      {
+        "junction": "B",
+        "direction": 5,
+        "column": "reported_total",
+        "reported": 445,
+        "calculated": 335
+      },
+      {
+        "junction": "B",
+        "direction": 10,
+        "column": "reported_total",
+        "reported": 64,
+        "calculated": 74
+      },
+      {
+        "junction": "V",
+        "direction": 7,
+        "column": "reported_pcu",
+        "reported": 100,
+        "calculated": 108
+      }
+    ],
+    "link_counts": [
+      {
+        "from": "A",
+        "to": "B",
+        "departed": 536,
+        "reached": 541
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "departed": 715,
+        "reached": 690
+      },
+      {
+        "from": "B",
+        "to": "V",
+        "departed": 482,
+        "reached": 690
+      },
+      {
+        "from": "V",
+        "to": "B",
+        "departed": 717,
+        "reached": 687
+      },
+      {
+        "from": "V",
+        "to": "G",
+        "departed": 1087,
+        "reached": 1057
+      },
+      {
+        "from": "G",
+        "to": "V",
+        "departed": 982,
+        "reached": 840
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+cordon_id,direction,inbound_vehicles_per_hour,outbound_vehicles_per_hour,source_url
+1,Направление на Серпухов,235,480,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+2,Направление на Тулу,912,975,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+3,Направление на Перемышль,186,212,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+4,Направление на Медынь,348,315,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+5,Направление на Мосальск,126,137,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+6,Направление на Детчино,429,486,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+7,Направление на Воротынск,105,111,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/

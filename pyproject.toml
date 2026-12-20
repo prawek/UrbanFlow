@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "UrbanFlow"
+version = "0.1.0"
+description = "Моделирование связанных регулируемых перекрёстков в SimPy"
+requires-python = ">=3.10"
+dependencies = ["simpy==4.1.2"]
+
+[tool.setuptools.packages.find]
+include = ["urbanflow", "urbanflow.*"]
+
+[tool.setuptools.package-data]
+urbanflow = ["datasets/shakhty/*.csv"]
