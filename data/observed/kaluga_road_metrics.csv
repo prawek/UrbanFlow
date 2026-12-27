@@ -1,0 +1,22 @@
+road,speed_kmh,density_vehicles_per_km,volume_capacity_ratio,source_url
+ул. Герцена,20,32.5,0.64,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+Грабцевское ш.,15,128.9,0.90,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Маршала Жукова,31,41.7,0.55,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Кирова,18,102.9,0.78,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Академика Королева,39,25.4,0.67,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Кутузова,31,35,0.61,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Ленина,20,64.4,0.80,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Луначарского,38,24.8,0.70,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Московская,15,117.7,0.93,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Плеханова,31,26.26,0.59,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Пухова,37,17.665,0.69,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Рылеева,41,22.63,0.65,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. С. Щедрина,31,31.61,0.56,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Советская,42,20.5,0.77,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Суворова,20,36.9,0.65,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Тарутинская,18,48.67,0.85,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Телевизионная,40,16,0.77,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Труда,23,58.35,0.5,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+ул. Тульская,32,28,0.77,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+Тульское ш.,41,46.6,0.72,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
+В среднем по УДС,32.7,33.5,0.8,https://base.garant.ru/73486495/53f89421bbdaf741eb2d1ecc4ddb4c33/
